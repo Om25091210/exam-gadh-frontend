@@ -3,11 +3,28 @@
   "compilerOptions": {
     "strict": true,
     "paths": {
-      "@/*": ["./src/*"],
-      "@eg/api": ["../packages/api/src/index.ts"],
-      "@eg/i18n": ["../packages/i18n/src/index.ts"],
-      "@eg/exam/*": ["../apps/web/src/lib/exam/*"]
+      "@/*": [
+        "./src/*"
+      ],
+      "react": [
+        "./node_modules/@types/react/index.d.ts"
+      ],
+      "react/*": [
+        "./node_modules/@types/react/*"
+      ],
+      "@eg/api": [
+        "../packages/api/src/index.ts"
+      ],
+      "@eg/i18n": [
+        "../packages/i18n/src/index.ts"
+      ],
+      "@eg/exam/*": [
+        "../apps/web/src/lib/exam/*"
+      ]
     }
   },
-  "include": ["**/*.ts", "**/*.tsx", ".expo/types/**/*.ts", "expo-env.d.ts"]
+  "include": [
+    "**/*.ts",
+    "**/*.tsx"
+  ]
 }

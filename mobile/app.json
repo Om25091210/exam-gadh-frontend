@@ -18,6 +18,9 @@
       "blockedPermissions": [
         "android.permission.RECORD_AUDIO",
         "android.permission.SYSTEM_ALERT_WINDOW"
+      ],
+      "permissions": [
+        "android.permission.RECORD_AUDIO"
       ]
     },
     "web": {
@@ -28,10 +31,23 @@
       "expo-router",
       "expo-secure-store",
       "@react-native-google-signin/google-signin",
-      "expo-image-picker"
+      "expo-image-picker",
+      "./plugins/with-cmake-object-path-max",
+      "./plugins/with-local-debug-signing"
     ],
     "experiments": {
       "typedRoutes": false
-    }
+    },
+    "extra": {
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "867cdb82-5b5a-4383-abb0-6306e8f87d4e"
+      }
+    },
+    "owner": "examgadh"
   }
 }

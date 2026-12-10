@@ -9,6 +9,14 @@ import { useI18n, type MessageKey } from '@/lib/i18n';
 import { C, shadow } from '@/theme';
 import { Button, T } from '@/ui';
 
+function diagnosticCode(error: unknown): string {
+  if (typeof error === 'object' && error !== null && 'code' in error) {
+    const code = error.code;
+    if (typeof code === 'string' || typeof code === 'number') return String(code);
+  }
+  return error instanceof Error ? error.name : 'UNKNOWN';
+}
+
 /**
  * Native Google sign-in (account picker, no browser). It needs only the web client id here; Google matches the app itself by
  * its package name and signing key (an Android OAuth client registered for them in Google Cloud Console).
@@ -29,8 +37,12 @@ function GoogleSignIn({ onToken, busy, onFail }: { onToken: (t: string) => void;
       const res = await GoogleSignin.signIn();
       const id = res.type === 'success' ? res.data.idToken : null;
       if (id) onToken(id);
-      else if (res.type !== 'cancelled') onFail();
-    } catch {
+      else if (res.type !== 'cancelled') {
+        console.warn('[GoogleSignIn] Native sign-in returned no ID token');
+        onFail();
+      }
+    } catch (error) {
+      console.warn(`[GoogleSignIn] Native sign-in failed: ${diagnosticCode(error)}`);
       onFail();
     } finally {
       setWorking(false);
@@ -53,6 +65,7 @@ export default function LoginScreen() {
     } catch (e) {
       const code = (e as { code?: string }).code;
       setError(code === 'ACCOUNT_SUSPENDED' ? 'auth.suspended' : code === 'ACCOUNT_DELETED' ? 'auth.deleted' : 'app.signin.failed');
+      console.warn(`[GoogleSignIn] API token exchange failed: ${diagnosticCode(e)}`);
       setBusy(false);
     }
   };
