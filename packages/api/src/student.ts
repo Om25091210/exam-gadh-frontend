@@ -110,6 +110,8 @@ export function createStudentApi(http: Http) {
     overallLeaderboard: (period: 'week' | 'month' | 'all', limit = 50) => http.get<OverallLeaderboard>('/leaderboard', { period, limit }),
     // notifications
     notifications: (f: { page?: number; pageSize?: number; unread?: boolean } = {}) => http.get<NotificationPage>('/notifications', { page: f.page, pageSize: f.pageSize, unread: f.unread ? 'true' : undefined }),
+    registerDevice: (token: string, platform: 'android' | 'ios' = 'android') => http.post<void>('/notifications/devices', { token, platform }),
+    unregisterDevice: (token: string) => http.delete<void>('/notifications/devices', { token }),
     markRead: (id: string) => http.post<void>(`/notifications/${id}/read`),
     markAllRead: () => http.post<{ updated: number }>('/notifications/read-all'),
     // doubts

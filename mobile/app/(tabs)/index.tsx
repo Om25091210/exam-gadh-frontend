@@ -1,7 +1,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router, useFocusEffect } from 'expo-router';
-import { Bell, PlayCircle, Radio, Zap } from 'lucide-react-native';
+import { Bell, Crown, PlayCircle, Radio, Zap } from 'lucide-react-native';
 import { useCallback, useState } from 'react';
 import { Pressable, Text, View, useWindowDimensions } from 'react-native';
 import { Reveal } from '@/anim';
@@ -43,7 +43,7 @@ export default function HomeTab() {
   const resume = h?.continue[0];
   const series = h?.series[0];
   const avg = h && h.trend.length ? Math.max(0, Math.round(h.trend.reduce((n, x) => n + x.pct, 0) / h.trend.length)) : null;
-  const quiz = h?.dailyQuiz.available && !h.dailyQuiz.done ? h.dailyQuiz : null;
+  const quiz = h?.dailyQuiz.available && !h.dailyQuiz.done && !h.dailyQuiz.locked ? h.dailyQuiz : null;
 
   // one best next action, in this order of urgency
   const cta = resume
@@ -57,13 +57,13 @@ export default function HomeTab() {
   return (
     <Screen bottomPad={pad} refreshing={q.isRefetching} onRefresh={() => { void q.refetch(); void chest.refetch(); }}>
       <Reveal>
-        <Row style={{ paddingTop: 8, paddingBottom: 12, justifyContent: 'space-between' }}>
+        <Row gap={10} style={{ paddingTop: 4, paddingBottom: 10 }}>
           <Pressable onPress={() => router.push('/(tabs)/me')} accessibilityRole="button" accessibilityLabel={t('app.tab.me')}>
             <LinearGradient colors={['#8A76FF', '#4A2FD1']} style={{ width: 46, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center', ...shadow.card }}>
               <Text style={{ color: C.white, fontSize: 20, fontWeight: '800' }}>{(first[0] ?? 'E').toUpperCase()}</Text>
             </LinearGradient>
           </Pressable>
-          <Row gap={6}>
+          <Row gap={6} style={{ flex: 1 }}>
             <Text style={{ fontSize: 20, fontWeight: '800', color: C.primaryDark, letterSpacing: -0.3 }}>ExamGadh</Text>
             {member.premium ? <PremiumPill /> : null}
           </Row>
@@ -104,25 +104,25 @@ export default function HomeTab() {
           {h.weakTopics[0] ? <WeakSpotCard topic={h.weakTopics[0]} /> : null}
           <ScoreStrip tests={h.series.reduce((n, x) => n + x.attempted, 0) || h.trend.length} avg={avg} points={battle.data?.points ?? null} />
 
-          <Section title={t('home.journey')}>
-            <T v="muted" style={{ marginTop: -6, marginBottom: 12 }}>{t('journey.sub')}</T>
-            <JourneyMap width={mapW} liveOpen={h.live.some((l) => l.state === 'open')} />
-          </Section>
-
           {h.dailyQuiz.available ? (
             <Section title={t('app.home.daily')}>
-              <Card onPress={() => router.push(`/test/${h.dailyQuiz.available ? h.dailyQuiz.test.id : ''}`)}>
+              <Card onPress={() => (h.dailyQuiz.available && h.dailyQuiz.locked ? router.push('/plans') : router.push(`/test/${h.dailyQuiz.available ? h.dailyQuiz.test.id : ''}`))}>
                 <Row>
                   <Sticker icon={Zap} tone="gold" size={50} />
                   <View style={{ flex: 1 }}>
-                    <T v="h3" numberOfLines={1}>{h.dailyQuiz.available ? b(h.dailyQuiz.test.titleEn, h.dailyQuiz.test.titleHi) : ''}</T>
-                    <T v="small">{h.dailyQuiz.available ? t('app.tests.q', { n: h.dailyQuiz.test.questionCount ?? 0 }) : ''}</T>
+                    <T v="h3" numberOfLines={1}>{b(h.dailyQuiz.test.titleEn, h.dailyQuiz.test.titleHi)}</T>
+                    <T v="small">{h.dailyQuiz.locked ? t('home.quiz.locked') : t('app.tests.q', { n: h.dailyQuiz.test.questionCount ?? 0 })}</T>
                   </View>
-                  {h.dailyQuiz.available && h.dailyQuiz.done ? <Badge text="✓" tone="mint" /> : <Badge text={t('tests.start')} tone="gold" />}
+                  {h.dailyQuiz.done ? <Badge text="✓" tone="mint" /> : h.dailyQuiz.locked ? <Row gap={4}><Crown size={14} color={C.gold} /><Badge text={t('pm.badge')} tone="gold" /></Row> : <Badge text={t('tests.start')} tone="gold" />}
                 </Row>
               </Card>
             </Section>
           ) : null}
+
+          <Section title={t('home.journey')}>
+            <T v="muted" style={{ marginTop: -6, marginBottom: 12 }}>{t('journey.sub')}</T>
+            <JourneyMap width={mapW} liveOpen={h.live.some((l) => l.state === 'open')} />
+          </Section>
 
           {h.series.length > 0 ? (
             <Section title={t('home.series')}>

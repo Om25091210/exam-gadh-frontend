@@ -860,6 +860,8 @@ export const en = {
   'app.me.privacy': 'Your screen is protected: screenshots and screen recording are blocked.',
   'app.home.hello': 'Hi, {name}',
   'app.home.continue': 'Continue where you left',
+  'app.tab.planner': 'Planner',
+  'home.quiz.locked': 'Premium members can attempt this quiz',
   'app.home.daily': 'Daily quiz',
   'app.home.explore': 'Explore',
   'app.home.live': 'Live now',

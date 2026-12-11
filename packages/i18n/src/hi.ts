@@ -862,6 +862,8 @@ export const hi: Record<MessageKey, string> = {
   'app.me.privacy': 'आपकी स्क्रीन सुरक्षित है: स्क्रीनशॉट और स्क्रीन रिकॉर्डिंग बंद हैं।',
   'app.home.hello': 'नमस्ते, {name}',
   'app.home.continue': 'जहाँ छोड़ा था वहीं से',
+  'app.tab.planner': 'प्लानर',
+  'home.quiz.locked': 'प्रीमियम सदस्य यह क्विज़ हल कर सकते हैं',
   'app.home.daily': 'आज की क्विज़',
   'app.home.explore': 'एक्सप्लोर करें',
   'app.home.live': 'अभी लाइव',

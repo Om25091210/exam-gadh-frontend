@@ -12,7 +12,7 @@ import { PremiumBanner } from '@/premium';
 import { DEFAULT_ROUTINE, fmtTime, RoutineForm, routineValid } from '@/planner-parts';
 import { cancelStudyAlarms, ensureAlarmPermission, syncStudyAlarms } from '@/study-alarms';
 import { C, shadow, type Tone } from '@/theme';
-import { Badge, Button, Card, Chip, ErrorBox, Row, Screen, ScreenHeader, Section, Skeleton, Sticker, T, ProgressBar } from '@/ui';
+import { Badge, Button, Card, Chip, ErrorBox, Row, Screen, ScreenHeader, Section, Skeleton, Sticker, T, ProgressBar, useTabPad } from '@/ui';
 
 type Active = Extract<PlannerState, { plan: PlannerPlan }>;
 const TYPE: Record<PlannerTask['type'], { icon: LucideIcon; tone: Tone; label: MessageKey }> = {
@@ -407,6 +407,7 @@ function Dashboard({ s, setState, onNew }: { s: Active; setState: (n: PlannerSta
 }
 
 export default function Planner() {
+  const tabPad = useTabPad();
   const { t, b } = useI18n();
   const { api } = useAuth();
   const qc = useQueryClient();
@@ -429,7 +430,7 @@ export default function Planner() {
   }, [state.dataUpdatedAt]);
 
   return (
-    <Screen refreshing={state.isRefetching} onRefresh={() => void state.refetch()} header={<ScreenHeader title={t('planner.title')} />} bottomPad={40} keyboardShouldPersistTaps="handled">
+    <Screen refreshing={state.isRefetching} onRefresh={() => void state.refetch()} header={<ScreenHeader title={t('planner.title')} back={false} />} bottomPad={tabPad} keyboardShouldPersistTaps="handled">
       {state.isLoading || options.isLoading ? <><Skeleton h={160} /><Skeleton h={200} /></> : state.isError || options.isError ? <ErrorBox message={t('app.error')} retryLabel={t('app.retry')} onRetry={() => { void state.refetch(); void options.refetch(); }} /> : creating && options.data ? <Wizard options={options.data} onDone={setState} onCancel={() => setCreating(false)} /> : active ? <Dashboard s={active} setState={setState} onNew={() => setCreating(true)} /> : options.data ? (
         options.data.limits.plansUsed >= options.data.limits.plansMax ? <View style={{ gap: 12 }}><T v="h2">{t('sp.limit.freeUsed')}</T>{premiumBanner(t)}</View> : <View style={{ gap: 12 }}>{!options.data.limits.premium ? <T v="small">{t('sp.limit.free')}</T> : null}<Wizard options={options.data} onDone={setState} /></View>
       ) : null}

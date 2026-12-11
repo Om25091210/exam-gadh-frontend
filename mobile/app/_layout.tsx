@@ -8,6 +8,7 @@ import { AuthProvider, useAuth } from '@/lib/auth';
 import { I18nProvider, useI18n } from '@/lib/i18n';
 import { ExploredProvider } from '@/lib/explored';
 import { OnboardingProvider, useOnboarding } from '@/lib/onboarding';
+import { usePushNotifications } from '@/push';
 import { showAlarmsInForeground } from '@/study-alarms';
 import { C } from '@/theme';
 import { Loading } from '@/ui';
@@ -18,6 +19,7 @@ function Gate() {
   const { status } = useAuth();
   const segments = useSegments();
   const router = useRouter();
+  usePushNotifications();
   const first = segments[0] as string | undefined;
 
   // First launch: language -> three intro pages -> sign in. After that: straight to the app (or sign in).

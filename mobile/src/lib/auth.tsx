@@ -136,6 +136,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const signOut = useCallback(async () => {
     try {
+      // stop pushes to this phone for the account that is leaving (lazy import: push.ts uses this file)
+      // eslint-disable-next-line @typescript-eslint/no-require-imports
+      await (require('@/push') as typeof import('@/push')).forgetPushToken(api);
       await api.logout();
     } catch {
       /* offline: still sign out here */

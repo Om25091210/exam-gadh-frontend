@@ -11,17 +11,22 @@ export const fmtTime = (min: number) => {
   return `${h % 12 === 0 ? 12 : h % 12}:${String(m).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`;
 };
 
-/** + / - buttons around a value: the easiest way to pick a time or a number of hours on a phone. */
-export function Stepper({ value, label, onMinus, onPlus, small }: { value: string; label?: string; onMinus: () => void; onPlus: () => void; small?: boolean }) {
-  const btn = { width: small ? 38 : 46, height: small ? 38 : 46, borderRadius: 99, backgroundColor: C.primarySoft, alignItems: 'center' as const, justifyContent: 'center' as const };
+/**
+ * - / + buttons around a value. The label sits on the left and the controls on the right, so nothing can overlap or
+ * run off a narrow screen; the value shrinks to fit instead of pushing the buttons out of the card.
+ */
+export function Stepper({ value, label, onMinus, onPlus }: { value: string; label?: string; onMinus: () => void; onPlus: () => void; small?: boolean }) {
+  const btn = { width: 44, height: 44, borderRadius: 22, backgroundColor: C.primarySoft, alignItems: 'center' as const, justifyContent: 'center' as const };
   return (
-    <View style={{ gap: 6, alignItems: 'center', flex: 1 }}>
-      {label ? <T v="label">{label}</T> : null}
-      <Row gap={10}>
-        <Pressable onPress={onMinus} accessibilityRole="button" accessibilityLabel="-" style={btn} hitSlop={6}><Minus size={18} color={C.primary} /></Pressable>
-        <Text style={{ fontSize: small ? 17 : 20, fontWeight: '800', color: C.ink, minWidth: small ? 84 : 92, textAlign: 'center' }}>{value}</Text>
-        <Pressable onPress={onPlus} accessibilityRole="button" accessibilityLabel="+" style={btn} hitSlop={6}><Plus size={18} color={C.primary} /></Pressable>
-      </Row>
+    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: label ? 'space-between' : 'center', gap: 10 }}>
+      {label ? <T v="label" style={{ flex: 1 }} numberOfLines={2}>{label}</T> : null}
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexShrink: 0 }}>
+        <Pressable onPress={onMinus} accessibilityRole="button" accessibilityLabel="-" style={({ pressed }) => [btn, pressed && { opacity: 0.6 }]} hitSlop={4}><Minus size={20} color={C.primary} /></Pressable>
+        <View style={{ width: 96, alignItems: 'center' }}>
+          <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={{ fontSize: 17, fontWeight: '800', color: C.ink, textAlign: 'center' }}>{value}</Text>
+        </View>
+        <Pressable onPress={onPlus} accessibilityRole="button" accessibilityLabel="+" style={({ pressed }) => [btn, pressed && { opacity: 0.6 }]} hitSlop={4}><Plus size={20} color={C.primary} /></Pressable>
+      </View>
     </View>
   );
 }
@@ -43,10 +48,10 @@ export function RoutineForm({ value, onChange }: { value: PlannerRoutine; onChan
     <View style={{ gap: 14 }}>
       <Card style={{ gap: 12 }}>
         <T v="h3">{t('sp.sleep')}</T>
-        <Row gap={6}>
+        <View style={{ gap: 12 }}>
           <Stepper small label={t('sp.wake')} value={fmtTime(value.wakeMin)} onMinus={() => set({ wakeMin: clampMin(value.wakeMin - 30) })} onPlus={() => set({ wakeMin: clampMin(value.wakeMin + 30) })} />
           <Stepper small label={t('sp.bed')} value={fmtTime(value.bedMin)} onMinus={() => set({ bedMin: clampMin(value.bedMin - 30) })} onPlus={() => set({ bedMin: clampMin(value.bedMin + 30) })} />
-        </Row>
+        </View>
         <T v="small">{t('sp.sleep.note')}</T>
       </Card>
 
@@ -63,10 +68,10 @@ export function RoutineForm({ value, onChange }: { value: PlannerRoutine; onChan
         </Row>
         {working ? (
           <>
-            <Row gap={6}>
+            <View style={{ gap: 12 }}>
               <Stepper small label={t('sp.work.start')} value={fmtTime(value.workStartMin!)} onMinus={() => set({ workStartMin: clampMin(value.workStartMin! - 30) })} onPlus={() => set({ workStartMin: Math.min(clampMin(value.workStartMin! + 30), value.workEndMin! - 30) })} />
               <Stepper small label={t('sp.work.end')} value={fmtTime(value.workEndMin!)} onMinus={() => set({ workEndMin: Math.max(value.workStartMin! + 30, value.workEndMin! - 30) })} onPlus={() => set({ workEndMin: clampMin(value.workEndMin! + 30) })} />
-            </Row>
+            </View>
             <View style={{ backgroundColor: C.primarySofter, borderRadius: 14, padding: 10 }}>
               <T v="small" color={C.primaryDark}>{t('sp.work.free', { a: fmtTime(Math.max(0, value.workStartMin! - 60)), b: fmtTime(Math.min(1439, value.workEndMin! + 60)) })}</T>
             </View>

@@ -282,7 +282,7 @@ export interface Updates {
   announcements: Announcement[];
   calendar: CalendarEvent[];
 }
-export type DailyQuiz = { date: string; available: false } | { date: string; available: true; test: { id: string; titleEn: string; titleHi: string; questionCount: number | null; durationMin: number; maxScore: number | null }; done: boolean; result: { attemptId: string; score: number; maxScore: number } | null };
+export type DailyQuiz = { date: string; available: false } | { date: string; available: true; test: { id: string; titleEn: string; titleHi: string; questionCount: number | null; durationMin: number; maxScore: number | null }; done: boolean; result: { attemptId: string; score: number; maxScore: number } | null; /** free students are told about the quiz but need a plan to attempt it */ locked: boolean };
 export interface WeakTopic {
   topicCode: string;
   nameEn: string;

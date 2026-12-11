@@ -1,5 +1,5 @@
 import { Tabs } from 'expo-router';
-import { GraduationCap, Home, Trophy, User, ClipboardList } from 'lucide-react-native';
+import { CalendarCheck, GraduationCap, Home, User, ClipboardList } from 'lucide-react-native';
 import { Platform, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useI18n } from '@/lib/i18n';
@@ -27,7 +27,8 @@ export default function TabsLayout() {
       <Tabs.Screen name="index" options={{ title: t('app.tab.home'), tabBarIcon: icon(Home) }} />
       <Tabs.Screen name="tests" options={{ title: t('app.tab.tests'), tabBarIcon: icon(ClipboardList) }} />
       <Tabs.Screen name="learn" options={{ title: t('app.tab.learn'), tabBarIcon: icon(GraduationCap) }} />
-      <Tabs.Screen name="rank" options={{ title: t('app.tab.rank'), tabBarIcon: icon(Trophy) }} />
+      <Tabs.Screen name="planner" options={{ title: t('app.tab.planner'), tabBarIcon: icon(CalendarCheck) }} />
+      <Tabs.Screen name="rank" options={{ href: null }} />
       <Tabs.Screen name="me" options={{ title: t('app.tab.me'), tabBarIcon: icon(User) }} />
     </Tabs>
   );
