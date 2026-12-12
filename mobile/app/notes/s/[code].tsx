@@ -11,7 +11,7 @@ export default function SubjectTopics() {
   const { code, src } = useLocalSearchParams<{ code: string; src?: string }>();
   const { t, b, num, lang } = useI18n();
   const { api } = useAuth();
-  const lib = useQuery({ queryKey: ['note-library', 'doc', lang, src ?? 'book'], queryFn: () => (src === 'interview' ? api.interviewNotes(lang) : api.noteLibrary({ lang })) });
+  const lib = useQuery({ queryKey: ['note-library', 'doc', lang, src ?? 'book', code], queryFn: () => (src === 'interview' ? api.interviewNotes(lang) : api.noteLibrary({ lang, code })) });
   const subject = lib.data?.subjects.find((s) => s.code === code);
   const premium = !!lib.data?.premium;
   return (

@@ -97,9 +97,9 @@ export function Button({ title, onPress, variant = 'primary', loading, disabled,
     </View>
   );
   return (
-    <Pressable onPress={off ? undefined : onPress} accessibilityRole="button" accessibilityState={{ disabled: !!off }} style={({ pressed }) => [{ opacity: off ? 0.5 : 1, transform: [{ scale: pressed ? 0.97 : 1 }] }, style]}>
+    <Pressable onPress={off ? undefined : onPress} accessibilityRole="button" accessibilityState={{ disabled: !!off }} style={({ pressed }) => [{ opacity: disabled && !loading ? 0.5 : 1, transform: [{ scale: pressed ? 0.98 : 1 }] }, style]}>
       {grad[variant] ? (
-        <LinearGradient colors={grad[variant]!} start={{ x: 0, y: 0 }} end={{ x: 0, y: 1 }} style={[s.btn, variant === 'primary' && shadow.card]}>
+        <LinearGradient colors={grad[variant]!} start={{ x: 0, y: 0 }} end={{ x: 0, y: 1 }} style={[s.btn, variant === 'primary' && !disabled && shadow.card]}>
           {inner}
         </LinearGradient>
       ) : (

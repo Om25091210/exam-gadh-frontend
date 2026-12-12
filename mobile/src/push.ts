@@ -34,6 +34,7 @@ const SCREENS: Record<string, string> = {
   notes: '/notes',
   plans: '/plans',
   notifications: '/notifications',
+  announcements: '/announcements',
 };
 
 function open(data: Record<string, unknown> | null | undefined) {
