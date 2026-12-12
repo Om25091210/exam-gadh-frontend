@@ -689,6 +689,8 @@ export interface OfficialSyllabus {
     marks: number;
     minutes: number;
     notesCode: string | null;
+    /** the Mains notes tab of this paper (mains_p1..mains_p7) */
+    notesArea: string | null;
     parts: Array<{ partNo: number; partEn: string; partHi: string; units: Array<{ id: string; code: string; nameEn: string; nameHi: string; detailEn: string; detailHi: string; studyMin: number }> }>;
   }>;
 }

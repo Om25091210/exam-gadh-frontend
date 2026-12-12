@@ -86,6 +86,8 @@ export function createAdminApi(http: Http) {
     contentUpdate: (entity: string, id: string, b: Record<string, unknown>) => http.patch<ContentRow>(`/admin/${entity}/${encodeURIComponent(id)}`, b),
     contentStatus: (entity: string, id: string, to: ContentStatusName) => http.post<ContentRow>(`/admin/${entity}/${encodeURIComponent(id)}/status`, { to }),
     contentDelete: (entity: string, id: string) => http.delete<void>(`/admin/${entity}/${encodeURIComponent(id)}`),
+    notificationsList: () => http.get<{ items: AdminBroadcast[]; pushConfigured: boolean; devices: number; users: number }>('/admin/notifications'),
+    notificationSend: (b: { titleEn: string; titleHi: string; bodyEn: string; bodyHi: string; audience: 'all' | 'premium' | 'free' | 'user'; email?: string; screen?: string }) => http.post<{ id: string; recipients: number }>('/admin/notifications/send', b),
     dailyQuizList: () => http.get<Array<{ date: string; testId: string; test?: { titleEn: string } }>>('/admin/daily-quiz'),
     setDailyQuiz: (date: string, testId: string) => http.put<unknown>(`/admin/daily-quiz/${date}`, { testId }),
 
@@ -139,3 +141,5 @@ export function createAdminApi(http: Http) {
   };
 }
 export type AdminApi = ReturnType<typeof createAdminApi>;
+
+export interface AdminBroadcast { id: string; titleEn: string; titleHi: string; bodyEn: string; bodyHi: string; audience: 'all' | 'premium' | 'free' | 'user'; target: string | null; screen: string | null; recipients: number; sentBy: string; createdAt: string }

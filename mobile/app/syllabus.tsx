@@ -49,7 +49,7 @@ export default function Syllabus() {
                     ))}
                   </View>
                 ))}
-                {p.notesCode ? <Button title={t('syl.notes')} icon={BookOpen} variant="soft" small onPress={() => router.push(`/notes/s/${p.notesCode}`)} /> : null}
+                {p.notesArea ? <Button title={t('syl.notes')} icon={BookOpen} variant="soft" small onPress={() => router.push(`/notes?stage=mains&area=${p.notesArea}`)} /> : null}
               </View>
             ) : null}
           </Card>

@@ -16,7 +16,7 @@ const docFields: FieldSpec[] = [
   { key: 'stage', label: 'Stage', type: 'select', required: true, options: [['prelims', 'Prelims'], ['mains', 'Mains'], ['both', 'Both']] },
   { key: 'lang', label: 'Language', type: 'select', nullable: true, options: [['en', 'English'], ['hi', 'Hindi']], hint: 'Hindi students see Hindi documents, English students English ones. Empty = both.' },
   { key: 'category', label: 'Kind', type: 'select', required: true, options: [['book', 'Book / guide'], ['current_affairs', 'Current affairs'], ['interview', 'Interview notes']] },
-  { key: 'area', label: 'Section (Notes tab)', type: 'select', nullable: true, options: [['indian_gs','Indian GS'],['cg_gs','Chhattisgarh GS'],['maths','Mathematics'],['reasoning','Reasoning'],['language','Language']], hint: 'Where this book appears in Notes: Indian GS, CG GS, Maths, Reasoning or Language. Current-affairs documents appear in the Current Affairs section, not here.' },
+  { key: 'area', label: 'Section (Notes tab)', type: 'select', nullable: true, options: [['indian_gs','Indian GS'],['cg_gs','Chhattisgarh GS'],['maths','Mathematics'],['reasoning','Reasoning'],['language','Language'],['mains_p1','Mains Paper 1: Language'],['mains_p2','Mains Paper 2: Essay'],['mains_p3','Mains Paper 3: History & Polity'],['mains_p4','Mains Paper 4: Science & Aptitude'],['mains_p5','Mains Paper 5: Economy & Geography'],['mains_p6','Mains Paper 6: Philosophy & Sociology'],['mains_p7','Mains Paper 7: Welfare & Laws']], hint: 'Where this book appears in Notes: a Prelims section, or one of the seven Mains paper tabs. Current-affairs documents appear in the Current Affairs section, not here.' },
   { key: 'sort', label: 'Order on the Notes page', type: 'number' },
 ];
 

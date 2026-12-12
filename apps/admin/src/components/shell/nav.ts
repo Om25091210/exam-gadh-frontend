@@ -1,4 +1,4 @@
-import { BookOpen, ClipboardList, FileQuestion, FileUp, Flag, Gauge, HelpCircle, LayoutList, Layers, Megaphone, MessageCircleQuestion, NotebookText, Receipt, ScrollText, Settings, Shield, Tag, Ticket, Users, Wallet, CalendarDays, Newspaper, Mic, BellRing, MessagesSquare, CalendarCheck, type LucideIcon } from 'lucide-react';
+import { BookOpen, ClipboardList, FileQuestion, FileUp, Flag, Gauge, HelpCircle, LayoutList, Layers, Megaphone, MessageCircleQuestion, NotebookText, Receipt, ScrollText, Settings, Shield, Tag, Ticket, Users, Wallet, CalendarDays, Newspaper, Mic, BellRing, MessagesSquare, CalendarCheck, Send, type LucideIcon } from 'lucide-react';
 
 export interface NavItem {
   href: string;
@@ -50,6 +50,7 @@ export const NAV_GROUPS: NavGroup[] = [
       { href: '/doubts', label: 'Doubts', icon: MessageCircleQuestion, permission: 'doubts:read' },
       { href: '/content/canned-replies', label: 'Canned replies', icon: MessagesSquare, permission: 'doubts:read' },
       { href: '/mentor', label: 'Study plans', icon: CalendarCheck, permission: 'mentor:manage' },
+      { href: '/notifications', label: 'Send notification', icon: Send, permission: 'announcements:write' },
       { href: '/content/notification-templates', label: 'Notification templates', icon: BellRing, permission: 'settings:write' },
     ],
   },

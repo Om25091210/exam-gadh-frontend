@@ -30,6 +30,10 @@ const SCREENS: Record<string, string> = {
   'daily-quiz': '/(tabs)/index',
   'current-affairs': '/ca',
   mistakes: '/mistakes',
+  home: '/(tabs)',
+  notes: '/notes',
+  plans: '/plans',
+  notifications: '/notifications',
 };
 
 function open(data: Record<string, unknown> | null | undefined) {

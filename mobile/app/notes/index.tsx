@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { BookOpen, ChevronRight, Crown, Lock, Search, X } from 'lucide-react-native';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { useAuth } from '@/lib/auth';
 import { useI18n, type MessageKey } from '@/lib/i18n';
@@ -15,14 +15,20 @@ export default function NotesHome() {
   const { t, b, num, lang } = useI18n();
   const { api } = useAuth();
   const [exam, setExam] = useState<string | undefined>();
-  const [stage, setStage] = useState<Stage | undefined>();
-  const [area, setArea] = useState<string | undefined>();
+  const params = useLocalSearchParams<{ stage?: string; area?: string }>();
+  const [stage, setStage] = useState<Stage | undefined>(params.stage === 'mains' || params.stage === 'prelims' ? params.stage : undefined);
+  const [area, setArea] = useState<string | undefined>(params.area || undefined);
+  const [picked, setPicked] = useState(!!params.area);
   const lib = useQuery({ queryKey: ['note-library', lang, exam, stage, area], queryFn: () => api.noteLibrary({ lang, exam, stage, area }), placeholderData: (prev) => prev });
   const d = lib.data;
   const [q, setQ] = useState('');
   const term = q.trim();
   const found = useQuery({ queryKey: ['note-search', lang, term], queryFn: () => api.searchNotes(term, lang), enabled: term.length >= 2, placeholderData: (prev) => prev });
   const books = d?.subjects ?? [];
+  // Mains opens on its first paper tab (Paper 1: Language) instead of one long list
+  const firstPaper = d?.stage === 'mains' ? (d.areas ?? []).find((a) => a.area.startsWith('mains_p'))?.area : undefined;
+  useEffect(() => { if (!picked && !area && firstPaper) setArea(firstPaper); }, [picked, area, firstPaper]);
+  const paperTabs = (d?.areas ?? []).some((a) => a.area.startsWith('mains_p'));
   const card = (s: NonNullable<typeof d>['subjects'][number], i: number) => (
     <Pressable key={s.code} onPress={() => router.push(`/notes/s/${s.code}`)} accessibilityRole="button" style={({ pressed }) => ({ opacity: pressed ? 0.85 : 1, backgroundColor: C.white, borderRadius: 22, padding: 14, marginBottom: 10, ...shadow.card })}>
       <Row>
@@ -61,13 +67,13 @@ export default function NotesHome() {
           <>
           {(d.exams ?? []).length > 1 ? (
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingBottom: 10 }}>
-              {(d.exams ?? []).map((e) => <Chip key={e.id} label={b(e.shortEn, e.shortHi)} active={d.exam === e.id} onPress={() => { setExam(e.id); setStage(undefined); setArea(undefined); }} />)}
+              {(d.exams ?? []).map((e) => <Chip key={e.id} label={b(e.shortEn, e.shortHi)} active={d.exam === e.id} onPress={() => { setExam(e.id); setStage(undefined); setArea(undefined); setPicked(false); }} />)}
             </ScrollView>
           ) : null}
           {(d.stages ?? []).length > 1 ? (
             <View style={{ flexDirection: 'row', backgroundColor: C.primarySoft, borderRadius: 16, padding: 4, marginBottom: 14 }}>
               {(d.stages ?? []).map((st) => (
-                <Pressable key={st} onPress={() => { setStage(st); setArea(undefined); }} accessibilityRole="button" accessibilityState={{ selected: d.stage === st }} style={{ flex: 1, paddingVertical: 10, borderRadius: 12, alignItems: 'center', backgroundColor: d.stage === st ? C.white : 'transparent' }}>
+                <Pressable key={st} onPress={() => { setStage(st); setArea(undefined); setPicked(false); }} accessibilityRole="button" accessibilityState={{ selected: d.stage === st }} style={{ flex: 1, paddingVertical: 10, borderRadius: 12, alignItems: 'center', backgroundColor: d.stage === st ? C.white : 'transparent' }}>
                   <Text style={{ fontWeight: '800', color: d.stage === st ? C.primaryDark : C.muted }}>{t(`app.notes.stage.${st}`)}</Text>
                 </Pressable>
               ))}
@@ -75,8 +81,8 @@ export default function NotesHome() {
           ) : null}
           {(d.areas ?? []).length > 1 ? (
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingBottom: 14 }}>
-              <Chip label={t('na.all')} active={!d.area} onPress={() => setArea(undefined)} />
-              {(d.areas ?? []).map((a) => <Chip key={a.area} label={t(`th.area.${a.area}` as MessageKey)} active={d.area === a.area} onPress={() => setArea(a.area)} />)}
+              {paperTabs ? null : <Chip label={t('na.all')} active={!d.area} onPress={() => { setPicked(true); setArea(undefined); }} />}
+              {(d.areas ?? []).map((a) => <Chip key={a.area} label={t(`th.area.${a.area}` as MessageKey)} active={d.area === a.area} onPress={() => { setPicked(true); setArea(a.area); }} />)}
             </ScrollView>
           ) : null}
           {books.length === 0 ? <Empty text={t('app.notes.noDocs')} /> : books.map((s, i) => card(s, i))}

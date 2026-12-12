@@ -146,7 +146,7 @@ function TaskRow({ task, onAct, busy, notes }: { task: PlannerTask; onAct: (a: '
         <Row gap={14} style={{ paddingLeft: 46 }}>
           <Pressable onPress={() => onAct('tomorrow')} hitSlop={8} accessibilityRole="button"><Text style={{ color: C.primary, fontWeight: '700', fontSize: 13 }}>{t('sp.tomorrow')}</Text></Pressable>
           <Pressable onPress={() => onAct('skip')} hitSlop={8} accessibilityRole="button"><Text style={{ color: C.muted, fontWeight: '700', fontSize: 13 }}>{t('sp.skip')}</Text></Pressable>
-          {task.subjectCode && notes?.[task.subjectCode] ? <Pressable onPress={() => router.push(`/notes/s/${notes[task.subjectCode!]}`)} hitSlop={8} accessibilityRole="button"><Text style={{ color: C.mintDark, fontWeight: '700', fontSize: 13 }}>{t('sp.openNotes')}</Text></Pressable> : null}
+          {task.subjectCode && notes?.[task.subjectCode] ? <Pressable onPress={() => router.push(`/notes?stage=mains&area=${notes[task.subjectCode!]}`)} hitSlop={8} accessibilityRole="button"><Text style={{ color: C.mintDark, fontWeight: '700', fontSize: 13 }}>{t('sp.openNotes')}</Text></Pressable> : null}
         </Row>
       ) : null}
     </Card>
@@ -360,7 +360,7 @@ function Dashboard({ s, setState, onNew }: { s: Active; setState: (n: PlannerSta
   });
   const resched = useMutation({ mutationFn: () => api.plannerReschedule(), onSuccess: refresh });
   const syl = useQuery({ queryKey: ['syllabus', s.plan.examId, s.plan.stage], queryFn: () => api.syllabus(s.plan.examId, s.plan.stage), staleTime: 10 * 60_000 });
-  const notes: Record<string, string> = Object.fromEntries((syl.data?.papers ?? []).filter((p) => p.notesCode).map((p) => [p.paperCode, p.notesCode!]));
+  const notes: Record<string, string> = Object.fromEntries((syl.data?.papers ?? []).filter((p) => p.notesArea).map((p) => [p.paperCode, p.notesArea!]));
   const act = (x: PlannerTask, a: 'done' | 'skip' | 'undo' | 'tomorrow') => m.mutate({ t: x, a });
   const pr = s.progress;
   return (

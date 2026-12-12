@@ -2,7 +2,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
 import { CheckCircle2, XCircle } from 'lucide-react-native';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Linking, Platform, View } from 'react-native';
+import { ActivityIndicator, AppState, Linking, Platform, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { WebView, type WebViewMessageEvent } from 'react-native-webview';
 import { ApiError, type CreatedOrder } from '@eg/api';
@@ -36,6 +36,8 @@ export default function Checkout() {
   const [phase, setPhase] = useState<Phase>('creating');
   const [order, setOrder] = useState<CreatedOrder | null>(null);
   const started = useRef(false);
+  const external = useRef(false); // a UPI app was opened: the checkout page may never report back, so ask the server
+  const done = useRef(false);
 
   const begin = async () => {
     setPhase('creating');
@@ -54,6 +56,32 @@ export default function Checkout() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  /** Asks the server whether Razorpay received this payment; true (and shows the success page) when it did. */
+  const settle = async (): Promise<boolean> => {
+    try {
+      const r = await api.syncPayments();
+      if (r.credited > 0 || r.entitlements.length > 0) {
+        done.current = true;
+        await Promise.all([qc.invalidateQueries(), refreshUser()]);
+        setPhase('paid');
+        return true;
+      }
+    } catch {
+      /* try again on the next tick */
+    }
+    return false;
+  };
+
+  // coming back from GPay / PhonePe / Paytm: check right away, then keep checking for a minute
+  useEffect(() => {
+    if (phase !== 'paying') return;
+    const check = () => { if (external.current && !done.current) void settle(); };
+    const sub = AppState.addEventListener('change', (st) => { if (st === 'active') check(); });
+    const timer = setInterval(check, 4000);
+    return () => { sub.remove(); clearInterval(timer); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [phase]);
+
   const html = useMemo(() => (order ? checkoutHtml(order, user?.name ?? '', user?.email ?? '', `${planId} · ${months}`) : ''), [order, user, planId, months]);
 
   const onMessage = async (e: WebViewMessageEvent) => {
@@ -63,7 +91,10 @@ export default function Checkout() {
     } catch {
       return;
     }
-    if (m.type === 'dismiss') return setPhase('cancelled');
+    if (m.type === 'dismiss') {
+      if (!(await settle())) setPhase('cancelled');
+      return;
+    }
     if (m.type === 'failed') return setPhase('failed');
     if (m.type === 'error') return setPhase('error');
     if (m.type === 'success' && m.payload) {
@@ -73,8 +104,8 @@ export default function Checkout() {
         await Promise.all([qc.invalidateQueries(), refreshUser()]);
         setPhase('paid');
       } catch {
-        // the webhook (or the next refresh) will still credit a real payment
-        setPhase('unverified');
+        // the confirmation call failed: ask the server to check with Razorpay directly before giving up
+        if (!(await settle())) setPhase('unverified');
       }
     }
   };
@@ -120,6 +151,7 @@ export default function Checkout() {
         // UPI apps (upi:, phonepe:, tez:, paytmmp: ...) are opened outside the WebView
         onShouldStartLoadWithRequest={(r) => {
           if (/^https?:|^about:|^data:|^blob:/i.test(r.url)) return true;
+          external.current = true;
           void Linking.openURL(r.url).catch(() => undefined);
           return false;
         }}
