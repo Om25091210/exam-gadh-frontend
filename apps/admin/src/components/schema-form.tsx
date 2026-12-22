@@ -22,7 +22,7 @@ export interface FieldSpec {
   rows?: number;
   lang?: 'hi' | 'en';
   /** `upload`: which presigned upload purpose to use */
-  purpose?: 'ca-image' | 'material-pdf' | 'question-image';
+  purpose?: 'ca-image' | 'material-pdf' | 'question-image' | 'banner-image';
   accept?: string;
   min?: number;
   max?: number;

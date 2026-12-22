@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { CheckCircle2, Clock, MessageCircleQuestion, Plus, Star } from 'lucide-react-native';
 import { useState } from 'react';
-import { View } from 'react-native';
+import { View, ScrollView } from 'react-native';
 import type { DoubtStatus } from '@eg/api';
 import { Reveal } from '@/anim';
 import { useAuth } from '@/lib/auth';
@@ -35,12 +35,13 @@ export default function DoubtsList() {
           </Card>
         </Reveal>
       ) : null}
-      <Row gap={8} style={{ marginBottom: 14 }}>
+      {/* scrolls sideways: four chips do not fit one phone row, and Hindi labels are wider still */}
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingBottom: 14, paddingRight: 16 }} style={{ marginHorizontal: -16, paddingLeft: 16 }}>
         <Chip label={t('app.tests.all')} active={!status} onPress={() => setStatus(undefined)} />
         {(['open', 'answered', 'closed'] as const).map((s) => (
           <Chip key={s} label={t(`doubts.status.${s}` as 'doubts.status.open')} active={status === s} onPress={() => setStatus(s)} />
         ))}
-      </Row>
+      </ScrollView>
       {q.isLoading ? <><Skeleton /><Skeleton /></> : q.isError ? <ErrorBox message={t('app.error')} retryLabel={t('app.retry')} onRetry={() => void q.refetch()} /> : (q.data?.items.length ?? 0) === 0 ? <Empty text={t('doubts.empty')} /> : q.data!.items.map((d, i) => (
         <Reveal key={d.id} delay={i * 60} style={{ marginBottom: 10 }}>
           <Card onPress={() => router.push(`/doubts/${d.id}`)}>

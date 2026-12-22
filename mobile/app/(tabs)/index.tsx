@@ -8,6 +8,7 @@ import { Reveal } from '@/anim';
 import { ChestModal } from '@/home/chest';
 import { RankCard, ScoreStrip, WeakSpotCard } from '@/home/cards';
 import { AnnouncementStack } from '@/home/announcements';
+import { BannerCarousel } from '@/home/banners';
 import { MissionHero } from '@/home/hero';
 import { JourneyMap } from '@/journey';
 import { useAuth } from '@/lib/auth';
@@ -84,12 +85,13 @@ export default function HomeTab() {
         <ErrorBox message={t('app.error')} retryLabel={t('app.retry')} onRetry={() => void q.refetch()} />
       ) : (
         <View style={{ gap: 14 }}>
+          <BannerCarousel />
           <AnnouncementStack items={h.announcements} />
           <MissionHero name={first} streak={h.streak.current} activeToday={h.streak.activeToday} chest={chest.data ?? null} cta={cta} onChest={() => setChestOpen(true)} />
 
           {live ? (
             <Reveal delay={80}>
-              <Card onPress={() => router.push(`/test/${live.id}`)}>
+              <Card onPress={() => router.push('/live')}>
                 <Row>
                   <Sticker icon={Radio} tone="pink" size={46} />
                   <View style={{ flex: 1 }}>

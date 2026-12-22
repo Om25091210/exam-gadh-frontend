@@ -64,7 +64,7 @@ export default function TestsTab() {
     ? [
         { key: 'full', icon: BookOpenCheck, colors: ['#8A76FF', '#4A2FD1'], title: 'th.full', sub: t('th.full.sub'), foot: t('th.done', { done: num(fullDone), total: num(fullTotal) }), href: '/browse/full' },
         { key: 'subject', icon: LayoutGrid, colors: ['#5EEAD4', '#0B9D89'], title: 'th.subject', sub: t('th.subject.sub'), foot: t('th.done', { done: num(subDone), total: num(subTotal) }), href: '/browse/subject' },
-        { key: 'live', icon: Radio, colors: ['#FF9DB0', '#E5486C'], title: 'th.live', sub: h.live.open > 0 ? t('th.live.open', { n: num(h.live.open) }) : t('th.live.none'), live: h.live.open > 0, href: '/browse/list?kind=live&title=live' },
+        { key: 'live', icon: Radio, colors: ['#FF9DB0', '#E5486C'], title: 'th.live', sub: h.live.open > 0 ? t('th.live.open', { n: num(h.live.open) }) : t('th.live.none'), live: h.live.open > 0, href: '/live' },
         { key: 'special', icon: Star, colors: ['#FFD36B', '#E89A0C'], title: 'th.special', sub: t('th.special.sub'), foot: h.special.total ? t('th.done', { done: num(h.special.attempted), total: num(h.special.total) }) : undefined, href: '/browse/list?kinds=pyq,sectional,diagnostic,daily&title=special' },
       ]
     : [];

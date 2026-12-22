@@ -114,7 +114,7 @@ export default function LoginScreen() {
       <SafeAreaView style={{ flex: 1 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20, paddingTop: 8 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-            <Image source={require('../assets/logo.png')} style={{ width: 34, height: 34 }} resizeMode="contain" accessibilityIgnoresInvertColors />
+            <Image source={require('../assets/icon.png')} style={{ width: 36, height: 36, borderRadius: 11 }} resizeMode="cover" accessibilityIgnoresInvertColors />
             <Text style={{ fontSize: 20, fontWeight: '900', color: C.primaryDeep, letterSpacing: 0.2 }}>ExamGadh</Text>
           </View>
           <LangSwitch />

@@ -85,6 +85,8 @@ export interface Page<T> {
   items: T[];
 }
 export interface TestDetail {
+  finishAt?: string | null;
+  leaderboardAt?: string | null;
   id: string;
   titleEn: string;
   titleHi: string;
@@ -1015,4 +1017,35 @@ export interface MistakeList {
   revisionSize: number;
   offset: number;
   items: MistakeItem[];
+}
+
+export type BannerAction = 'none' | 'plans' | 'daily_quiz' | 'live' | 'battle' | 'planner' | 'tests' | 'notes' | 'current_affairs' | 'mistakes' | 'announcements' | 'link';
+export interface Banner {
+  id: string;
+  titleEn: string;
+  titleHi: string;
+  imageUrl: string | null;
+  action: BannerAction;
+  linkUrl: string | null;
+}
+export interface LiveItem {
+  id: string;
+  titleEn: string;
+  titleHi: string;
+  examId: string;
+  state: 'upcoming' | 'open' | 'ended';
+  startsAt: string | null;
+  entryClosesAt: string | null;
+  finishAt: string | null;
+  leaderboardAt: string | null;
+  leaderboardOpen: boolean;
+  durationMin: number;
+  questionCount: number;
+  maxScore: number;
+  locked: boolean;
+  mine: { attemptId: string; submitted: boolean } | null;
+}
+export interface LiveBoard {
+  serverTime: string;
+  items: LiveItem[];
 }

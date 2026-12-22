@@ -1,6 +1,7 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query';
 import * as ScreenCapture from 'expo-screen-capture';
 import { Stack, useRouter, useSegments } from 'expo-router';
+import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -12,12 +13,17 @@ import { useBillingSync } from '@/billing-sync';
 import { usePushNotifications } from '@/push';
 import { showAlarmsInForeground } from '@/study-alarms';
 import { C } from '@/theme';
-import { Loading } from '@/ui';
+import { BootSkeleton } from '@/ui';
+
+// keep the native splash (logo on the brand colour) up until the first real screen is ready: no black or blank gap
+SplashScreen.preventAutoHideAsync().catch(() => undefined);
+SplashScreen.setOptions({ fade: true, duration: 250 });
 
 function Gate() {
   const { chosen } = useI18n();
   const { done } = useOnboarding();
-  const { status } = useAuth();
+  const { status, user, api } = useAuth();
+  const exams = useQuery({ queryKey: ['exams'], queryFn: () => api.exams(), enabled: status === 'authed', staleTime: 5 * 60_000 });
   const segments = useSegments();
   const router = useRouter();
   usePushNotifications();
@@ -33,8 +39,13 @@ function Gate() {
       const want = done ? '/login' : '/onboarding';
       const at = first === 'onboarding' ? '/onboarding' : first === 'login' ? '/login' : null;
       if (at !== want) router.replace(want);
-    } else if (status === 'authed' && (first === 'login' || first === 'language' || first === 'onboarding')) router.replace('/');
-  }, [chosen, done, status, first, router]);
+    } else if (status === 'authed' && user) {
+      // the student has not chosen an exam yet (or the saved one is no longer offered): choose before anything else
+      const needs = !!exams.data?.length && !exams.data.some((e) => e.id === user.targetExam);
+      if (needs && first !== 'exam-select') router.replace('/exam-select');
+      else if (!needs && (first === 'login' || first === 'language' || first === 'onboarding')) router.replace('/');
+    }
+  }, [chosen, done, status, first, router, user, exams.data]);
 
   // no screenshots or screen recording anywhere in the app while signed in
   useEffect(() => {
@@ -42,7 +53,11 @@ function Gate() {
     (on ? ScreenCapture.preventScreenCaptureAsync() : ScreenCapture.allowScreenCaptureAsync()).catch(() => undefined);
   }, [status]);
 
-  if (chosen === null || done === null || status === 'loading') return <Loading />;
+  const booting = chosen === null || done === null || status === 'loading';
+  useEffect(() => {
+    if (!booting) SplashScreen.hideAsync().catch(() => undefined);
+  }, [booting]);
+  if (booting) return <BootSkeleton />;
   return <Stack screenOptions={{ headerShown: false, animation: 'slide_from_right', contentStyle: { backgroundColor: C.bg } }} />;
 }
 

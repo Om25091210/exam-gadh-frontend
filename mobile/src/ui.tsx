@@ -1,8 +1,9 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import { ArrowLeft, Loader, type LucideIcon } from 'lucide-react-native';
-import { type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
+import Animated, { Easing, useAnimatedStyle, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { C, R, shadow, TONES, type Tone } from './theme';
 
@@ -173,14 +174,57 @@ export function Badge({ text, tone = 'indigo' }: { text: string; tone?: 'indigo'
 
 export function Loading() {
   return (
-    <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 40 }}>
+    <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 40, backgroundColor: C.bg }}>
       <ActivityIndicator size="large" color={C.primary} />
     </View>
   );
 }
 
+/** A light band sweeping across a placeholder: tells the student the content is on its way. One animation per block, on the UI thread. */
+function Shimmer() {
+  const [w, setW] = useState(0);
+  const x = useSharedValue(0);
+  useEffect(() => {
+    x.value = withRepeat(withTiming(1, { duration: 1300, easing: Easing.inOut(Easing.quad) }), -1, false);
+  }, [x]);
+  const style = useAnimatedStyle(() => ({ transform: [{ translateX: -w + x.value * (w * 2) }] }));
+  return (
+    <View pointerEvents="none" onLayout={(e) => setW(e.nativeEvent.layout.width)} style={StyleSheet.absoluteFill}>
+      {w > 0 ? (
+        <Animated.View style={[{ width: w, height: '100%' }, style]}>
+          <LinearGradient colors={['rgba(255,255,255,0)', 'rgba(255,255,255,0.65)', 'rgba(255,255,255,0)']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={{ flex: 1 }} />
+        </Animated.View>
+      ) : null}
+    </View>
+  );
+}
+
 export function Skeleton({ h = 80, style }: { h?: number; style?: StyleProp<ViewStyle> }) {
-  return <View style={[{ height: h, borderRadius: R.card, backgroundColor: '#E2E5F4', marginTop: 12 }, style]} />;
+  return (
+    <View accessibilityElementsHidden importantForAccessibility="no" style={[{ height: h, borderRadius: R.card, backgroundColor: '#E2E5F4', marginTop: 12, overflow: 'hidden' }, style]}>
+      <Shimmer />
+    </View>
+  );
+}
+
+/** What the app shows from the first frame until it knows who the student is: the shape of the Home screen, shimmering. */
+export function BootSkeleton() {
+  return (
+    <SafeAreaView style={s.screen} edges={['top']}>
+      <View style={{ paddingHorizontal: 16 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingTop: 8 }}>
+          <Skeleton h={46} style={{ width: 46, borderRadius: 23, marginTop: 0 }} />
+          <Skeleton h={22} style={{ width: 120, borderRadius: 11, marginTop: 0 }} />
+          <View style={{ flex: 1 }} />
+          <Skeleton h={44} style={{ width: 44, borderRadius: 22, marginTop: 0 }} />
+        </View>
+        <Skeleton h={150} style={{ borderRadius: 28, marginTop: 18 }} />
+        <Skeleton h={300} style={{ borderRadius: 32 }} />
+        <Skeleton h={84} />
+        <Skeleton h={84} />
+      </View>
+    </SafeAreaView>
+  );
 }
 
 export function ErrorBox({ message, onRetry, retryLabel }: { message: string; onRetry?: () => void; retryLabel: string }) {

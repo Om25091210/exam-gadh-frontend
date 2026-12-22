@@ -137,7 +137,7 @@ export function createAdminApi(http: Http) {
     resetStaffMfa: (id: string) => http.post<void>(`/admin/staff/${id}/reset-mfa`),
     resetStaffPassword: (id: string) => http.post<{ temporaryPassword: string }>(`/admin/staff/${id}/reset-password`),
     revokeStaffSessions: (id: string) => http.post<void>(`/admin/staff/${id}/revoke-sessions`),
-    presignUpload: (purpose: 'question-image' | 'ca-image' | 'material-pdf', contentType: string) => http.post<{ key: string; url: string; fields: Record<string, string>; maxBytes: number }>('/admin/uploads/presign', { purpose, contentType }),
+    presignUpload: (purpose: 'question-image' | 'ca-image' | 'material-pdf' | 'banner-image', contentType: string) => http.post<{ key: string; url: string; fields: Record<string, string>; maxBytes: number }>('/admin/uploads/presign', { purpose, contentType }),
   };
 }
 export type AdminApi = ReturnType<typeof createAdminApi>;

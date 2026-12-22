@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router, useFocusEffect } from 'expo-router';
+import { examVisual } from '@/exam-visual';
 import { CalendarCheck, ChevronRight, Eye, LogOut, MessageCircleQuestion, ShieldCheck } from 'lucide-react-native';
 import { useCallback } from 'react';
 import { Alert, Switch, Text, View } from 'react-native';
@@ -10,6 +11,32 @@ import { MistakeSummary, RatingCard } from '@/rating';
 import { MembershipCard, PremiumPill, usePremium } from '@/premium';
 import { C } from '@/theme';
 import { Button, Card, Chip, Row, Screen, Section, T, useTabPad } from '@/ui';
+
+/** The exam the whole app follows, with a way to change it. */
+function ExamCard() {
+  const { t, b } = useI18n();
+  const { api, user } = useAuth();
+  const exams = useQuery({ queryKey: ['exams'], queryFn: () => api.exams(), staleTime: 5 * 60_000 });
+  const idx = (exams.data ?? []).findIndex((e) => e.id === user?.targetExam);
+  const e = idx >= 0 ? exams.data![idx] : null;
+  if (!e) return null;
+  const v = examVisual(e, idx);
+  return (
+    <View style={{ marginTop: 16 }}>
+      <Card onPress={() => router.push('/exam-select?change=1')}>
+        <Row>
+          <LinearGradient colors={[v.from, v.to]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ width: 48, height: 48, borderRadius: 16, alignItems: 'center', justifyContent: 'center' }}><v.Icon size={24} color={C.white} /></LinearGradient>
+          <View style={{ flex: 1 }}>
+            <T v="label">{t('exam.mine').toUpperCase()}</T>
+            <T v="h3" numberOfLines={1}>{b(e.shortEn, e.shortHi)}</T>
+          </View>
+          <Text style={{ color: C.primary, fontWeight: '800' }}>{t('exam.change.btn')}</Text>
+          <ChevronRight size={18} color={C.faint} />
+        </Row>
+      </Card>
+    </View>
+  );
+}
 
 export default function MeTab() {
   const { t, lang, setLang, date } = useI18n();
@@ -43,6 +70,8 @@ export default function MeTab() {
           <MistakeSummary p={progress.data} />
         </View>
       ) : null}
+
+      <ExamCard />
 
       <Section title={t('app.me.plan')}>
         <MembershipCard />
