@@ -20,7 +20,7 @@ export default function TestDetailScreen() {
   const start = useMutation({
     mutationFn: () => api.startAttempt(id, { practice, language: lang }),
     onSuccess: (a) => router.replace(`/attempt/${a.attemptId}`),
-    onError: (e) => Alert.alert(e instanceof ApiError ? e.message : t('app.error')),
+    onError: (e) => { if (e instanceof ApiError && e.code === 'PURCHASE_REQUIRED') void q.refetch(); Alert.alert(e instanceof ApiError ? e.message : t('app.error')); },
   });
   const d = q.data;
   const open = d?.myAttempts.find((a) => a.status === 'in_progress');
@@ -32,7 +32,7 @@ export default function TestDetailScreen() {
         <>
           <Hero>
             <Row style={{ marginBottom: 8 }}>
-              <Badge text={d.access === 'free' ? t('app.free') : t('app.paid')} tone={d.access === 'free' ? 'mint' : 'gold'} />
+              {d.pricePaise ? <Badge text={d.locked ? `₹${d.pricePaise / 100}` : t('test.owned')} tone={d.locked ? 'gold' : 'mint'} /> : <Badge text={d.access === 'free' ? t('app.free') : t('app.paid')} tone={d.access === 'free' ? 'mint' : 'gold'} />}
               {d.mode === 'live' ? <Badge text={t('app.tests.live')} tone="red" /> : null}
             </Row>
             <Text style={{ color: C.white, fontSize: 22, fontWeight: '800' }}>{b(d.titleEn, d.titleHi)}</Text>
@@ -72,10 +72,17 @@ export default function TestDetailScreen() {
           {d.endsAt || d.startsAt ? <T v="small" style={{ marginTop: 12 }}>{d.startsAt ? date(d.startsAt) : ''} {d.endsAt ? `→ ${date(d.endsAt)}` : ''}</T> : null}
 
           <View style={{ marginTop: 20, gap: 10 }}>
-            {d.locked ? (
+            {d.locked && d.pricePaise ? (
+              <Card style={{ alignItems: 'center', gap: 8 }}>
+                <Lock size={24} color={C.gold} />
+                <T v="body" center>{t('test.buy.note')}</T>
+                <Button title={t('test.buy', { n: d.pricePaise / 100 })} onPress={() => router.push(`/checkout?testId=${d.id}`)} />
+              </Card>
+            ) : d.locked ? (
               <Card style={{ alignItems: 'center' }}>
                 <Lock size={24} color={C.gold} />
                 <T v="body" center style={{ marginTop: 6 }}>{t('app.test.locked')}</T>
+                <Button title={t('pm.badge')} variant="soft" small onPress={() => router.push('/plans')} style={{ marginTop: 8 }} />
               </Card>
             ) : open ? (
               <Button title={t('app.test.resume')} onPress={() => router.replace(`/attempt/${open.id}`)} />

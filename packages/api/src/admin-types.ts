@@ -204,6 +204,7 @@ export interface AdminTestRow {
   topicCode?: string | null;
   mode: 'static' | 'live';
   access: 'free' | 'paid';
+  pricePaise?: number | null;
   archived: boolean;
   published: boolean;
   latestVersion: { id: string; version: number; status: 'draft' | 'published' | 'archived'; questionCount: number | null; startsAt: string | null } | null;
@@ -246,6 +247,7 @@ export interface AdminTestDetail {
   kind: TestKindName;
   mode: 'static' | 'live';
   access: 'free' | 'paid';
+  pricePaise?: number | null;
   subjectCode: string | null;
   topicCode: string | null;
   pyqYear: number | null;
@@ -301,6 +303,8 @@ export interface CreateTestInput {
   kind: TestKindName;
   mode: 'static' | 'live';
   access: 'free' | 'paid';
+  /** Sold on its own for this many whole rupees (a plan does not open it). */
+  priceRupees?: number | null;
   subjectCode?: string;
   topicCode?: string;
   pyqYear?: number;

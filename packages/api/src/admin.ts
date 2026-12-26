@@ -57,9 +57,10 @@ export function createAdminApi(http: Http) {
     exportQuestions: (f: QuestionListFilter = {}, format: 'csv' | 'xlsx' = 'csv') => http.download('/admin/export/questions', { ...f, format, reported: f.reported === undefined ? undefined : String(f.reported), page: undefined, pageSize: undefined }),
     // tests
     adminTests: (f: { page?: number; pageSize?: number; examId?: string; kind?: TestKindName; state?: 'draft' | 'published' | 'archived'; area?: SyllabusArea; q?: string } = {}) => http.get<Page<AdminTestRow>>('/admin/tests', { ...f }),
+    translate: (texts: string[], from: 'en' | 'hi' = 'en', to: 'en' | 'hi' = 'hi') => http.post<{ texts: string[] }>('/admin/translate', { texts, from, to }),
     createTest: (b: CreateTestInput) => http.post<{ test: { id: string }; version: { id: string } }>('/admin/tests', b),
     adminTest: (id: string) => http.get<AdminTestDetail>(`/admin/tests/${id}`),
-    patchTest: (id: string, b: Partial<{ titleEn: string; titleHi: string; access: 'free' | 'paid'; area: SyllabusArea | null; sort: number }>) => http.patch<unknown>(`/admin/tests/${id}`, b),
+    patchTest: (id: string, b: Partial<{ titleEn: string; titleHi: string; access: 'free' | 'paid'; priceRupees: number | null; area: SyllabusArea | null; sort: number }>) => http.patch<unknown>(`/admin/tests/${id}`, b),
     deleteTest: (id: string) => http.delete<void>(`/admin/tests/${id}`),
     archiveTest: (id: string, archived: boolean) => http.post<void>(`/admin/tests/${id}/${archived ? 'archive' : 'unarchive'}`),
     newTestDraft: (id: string) => http.post<{ id: string }>(`/admin/tests/${id}/versions`),

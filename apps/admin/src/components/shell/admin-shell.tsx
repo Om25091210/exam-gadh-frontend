@@ -1,11 +1,12 @@
 'use client';
 import { cn } from '@eg/ui';
-import { LogOut, Menu, X } from 'lucide-react';
+import { GraduationCap, LogOut, Menu, X } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useState, type ReactNode } from 'react';
 import { useAdmin } from '@/lib/auth';
+import { useAdminExam } from '@/lib/exam-context';
 import { isActive, visibleNav } from './nav';
 
 export function AdminShell({ children }: { children: ReactNode }) {
@@ -13,6 +14,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const groups = visibleNav(can);
+  const { examId, exams, setExamId } = useAdminExam();
 
   const nav = (
     <nav aria-label="Main" className="space-y-5 p-3">
@@ -54,6 +56,15 @@ export function AdminShell({ children }: { children: ReactNode }) {
           <button type="button" className="grid size-10 place-items-center rounded-lg hover:bg-black/5 lg:hidden" aria-label={open ? 'Close menu' : 'Open menu'} onClick={() => setOpen((o) => !o)}>
             {open ? <X className="size-5" aria-hidden /> : <Menu className="size-5" aria-hidden />}
           </button>
+          {exams.length > 0 ? (
+            <label className="flex min-h-10 items-center gap-2 rounded-full border border-primary-100 bg-primary-50 py-1 pl-3 pr-2 text-sm shadow-sm">
+              <GraduationCap className="size-4 shrink-0 text-primary-700" aria-hidden />
+              <span className="hidden font-semibold text-primary-800 sm:inline">Working on</span>
+              <select value={examId ?? ''} onChange={(e) => setExamId(e.target.value)} aria-label="Exam you are working on" className="max-w-[11rem] cursor-pointer rounded-full bg-primary-700 px-3 py-1.5 text-sm font-bold text-white outline-none focus-visible:ring-2 focus-visible:ring-primary-500">
+                {exams.map((e) => <option key={e.id} value={e.id}>{e.label}</option>)}
+              </select>
+            </label>
+          ) : null}
           <div className="ml-auto flex items-center gap-3 text-sm">
             <span className="hidden text-right sm:block"><span className="block font-semibold">{me?.name}</span><span className="block text-xs text-ink-500">{me?.role.replace('_', ' ').toLowerCase()}</span></span>
             <Link href="/account/password" className="rounded-lg px-2 py-1 text-primary-700 underline">Password</Link>

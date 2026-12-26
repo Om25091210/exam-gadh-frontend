@@ -6,6 +6,8 @@ import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { ConfigFields } from '@/components/tests/config-fields';
 import { useAdmin } from '@/lib/auth';
+import { useAdminExam } from '@/lib/exam-context';
+import { AccessPicker, accessValid, toApi, type AccessValue } from '@/components/tests/access-picker';
 import { adminErrorText } from '@/lib/errors';
 
 const KINDS: Array<[TestKindName, string]> = [['mock', 'Full-length: Complete GS Test'], ['csat', 'Full-length: Complete Aptitude & Language Test'], ['subject', 'Subject-wise: Subject Test Paper'], ['topic', 'Subject-wise: Topic-wise Test Set'], ['live', 'Live Test'], ['pyq', 'Exam Special: previous year paper'], ['sectional', 'Exam Special: sectional'], ['daily', 'Exam Special: daily quiz'], ['diagnostic', 'Exam Special: diagnostic']];
@@ -16,12 +18,16 @@ export default function NewTestPage() {
   const router = useRouter();
   const qc = useQueryClient();
   const tree = useQuery({ queryKey: ['taxonomy'], queryFn: () => api.taxonomy(), staleTime: 60_000 });
-  const [examId, setExamId] = useState('');
+  const { examId: currentExam } = useAdminExam();
+  const [picked, setPicked] = useState<string | null>(null);
+  // starts on the exam chosen at the top; the form still lets you pick another
+  const examId = picked ?? currentExam ?? '';
+  const setExamId = (v: string) => setPicked(v);
   const [paperId, setPaperId] = useState('');
   const [titleEn, setTitleEn] = useState('');
   const [titleHi, setTitleHi] = useState('');
   const [kind, setKind] = useState<TestKindName>('mock');
-  const [access, setAccess] = useState<'free' | 'paid'>('free');
+  const [acc, setAcc] = useState<AccessValue>({ kind: 'free', priceRupees: null });
   const [topicCode, setTopicCode] = useState('');
   const [pyqYear, setPyqYear] = useState('');
   const [area, setArea] = useState('');
@@ -39,11 +45,11 @@ export default function NewTestPage() {
   };
 
   const create = useMutation({
-    mutationFn: () => api.createTest({ examId, paperId: paperId || undefined, titleEn: titleEn.trim(), titleHi: titleHi.trim(), kind, mode: live ? 'live' : 'static', access, topicCode: topicCode || undefined, area: (area || undefined) as never, sort: sort ? Number(sort) : undefined, pyqYear: kind === 'pyq' && pyqYear ? Number(pyqYear) : undefined, config }),
+    mutationFn: () => api.createTest({ examId, paperId: paperId || undefined, titleEn: titleEn.trim(), titleHi: titleHi.trim(), kind, mode: live ? 'live' : 'static', ...toApi(acc), topicCode: topicCode || undefined, area: (area || undefined) as never, sort: sort ? Number(sort) : undefined, pyqYear: kind === 'pyq' && pyqYear ? Number(pyqYear) : undefined, config }),
     onSuccess: (r) => { void qc.invalidateQueries({ queryKey: ['admin-tests'] }); router.replace(`/tests/${r.test.id}`); },
   });
 
-  const ready = (kind !== 'subject' && kind !== 'topic' || area) && examId && titleEn.trim() && titleHi.trim() && (paperId || config.durationMin) && (!live || config.startsAt);
+  const ready = (kind !== 'subject' && kind !== 'topic' || area) && examId && accessValid(acc) && titleEn.trim() && titleHi.trim() && (paperId || config.durationMin) && (!live || config.startsAt);
   return (
     <>
       <PageHeader title="New test" subtitle="Start from an exam paper pattern; you can change everything before publishing. You add the questions next." />
@@ -54,7 +60,7 @@ export default function NewTestPage() {
           <Field label="Title (Hindi) *">{(p) => <Input {...p} lang="hi" value={titleHi} onChange={(e) => setTitleHi(e.target.value)} maxLength={200} />}</Field>
           <Field label="Title (English) *">{(p) => <Input {...p} lang="en" value={titleEn} onChange={(e) => setTitleEn(e.target.value)} maxLength={200} />}</Field>
           <Field label="Type">{(p) => <Select {...p} value={kind} onChange={(e) => setKind(e.target.value as TestKindName)}>{KINDS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</Select>}</Field>
-          <Field label="Access">{(p) => <Select {...p} value={access} onChange={(e) => setAccess(e.target.value as 'free' | 'paid')}><option value="free">Free</option><option value="paid">Paid</option></Select>}</Field>
+          <AccessPicker value={acc} onChange={setAcc} />
           {kind === 'topic' || kind === 'subject' ? <Field label="Topic">{(p) => <Select {...p} value={topicCode} onChange={(e) => setTopicCode(e.target.value)}><option value="">—</option>{tree.data?.subjects.flatMap((s) => s.topics).map((t) => <option key={t.code} value={t.code}>{t.nameEn}</option>)}</Select>}</Field> : null}
           {kind === 'subject' || kind === 'topic' ? <Field label="Subject *" hint="Shows under Subject-wise Tests in this subject.">{(p) => <Select {...p} value={area} onChange={(e) => setArea(e.target.value)}><option value="">Choose</option>{AREAS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</Select>}</Field> : null}
           <Field label="Order in its list" hint="Smaller numbers first, e.g. 1 for Set 1.">{(p) => <Input {...p} type="number" min={0} value={sort} onChange={(e) => setSort(e.target.value)} />}</Field>

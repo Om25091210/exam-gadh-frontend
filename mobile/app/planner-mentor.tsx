@@ -80,9 +80,11 @@ function PlanView({ plan }: { plan: StudyPlan }) {
 
 function RequestForm({ onDone }: { onDone: () => void }) {
   const { t, b } = useI18n();
-  const { api } = useAuth();
+  const { api, user } = useAuth();
   const qc = useQueryClient();
-  const exams = useQuery({ queryKey: ['exams'], queryFn: () => api.exams(), staleTime: 10 * 60_000 });
+  const all = useQuery({ queryKey: ['exams'], queryFn: () => api.exams(), staleTime: 10 * 60_000 });
+  // the planner is for the exam the student chose
+  const exams = { data: (all.data ?? []).filter((e) => !user?.targetExam || e.id === user.targetExam) };
   const [examId, setExamId] = useState<string | null>(null);
   const [hours, setHours] = useState(4);
   const [examDate, setExamDate] = useState('');

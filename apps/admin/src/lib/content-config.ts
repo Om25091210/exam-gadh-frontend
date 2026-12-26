@@ -26,7 +26,7 @@ export interface EntityUi {
 const status = (): FieldSpec => ({ key: 'status', label: 'Status', type: 'select', required: true, options: [['draft', 'Draft'], ['in_review', 'In review'], ['published', 'Published'], ['archived', 'Archived']], hint: 'Publishing needs publish permission' });
 const access = (): FieldSpec => ({ key: 'access', label: 'Access', type: 'select', required: true, options: [['free', 'Free'], ['paid', 'Paid']] });
 const publishAt = (): FieldSpec => ({ key: 'publishAt', label: 'Publish at', type: 'datetime', hint: 'Empty = as soon as it is published' });
-const exam = (r: RefOptions, required = false): FieldSpec => ({ key: 'examId', label: 'Exam', type: 'select', required, nullable: !required, options: r.exams });
+const exam = (r: RefOptions, required = false): FieldSpec => ({ key: 'examId', label: 'Exam', type: 'select', required, nullable: !required, nullLabel: 'All exams', options: r.exams, hint: required ? undefined : 'Filled in from the exam at the top; change it if this belongs elsewhere' });
 
 export const ENTITIES: Record<string, EntityUi> = {
   materials: {
@@ -62,6 +62,7 @@ export const ENTITIES: Record<string, EntityUi> = {
       { key: 'tags', label: 'Tags', type: 'tags' },
       { key: 'sourceUrl', label: 'Source link (https://…)', type: 'url' },
       { key: 'imageKey', label: 'Image', type: 'upload', purpose: 'ca-image', accept: 'image/png,image/jpeg,image/webp' },
+      exam(r),
       { key: 'quizTestId', label: 'Quiz test id (optional)', type: 'text', hint: 'Paste the id of a published test from its address' },
       access(), status(), publishAt(),
     ],

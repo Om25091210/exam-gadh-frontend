@@ -24,7 +24,7 @@ export function TestRow({ test }: { test: TestListItem }) {
           </Row>
           <Row gap={6}>
             {test.live ? <Badge text={t('app.tests.live')} tone="red" /> : null}
-            <Badge text={test.access === 'free' ? t('app.free') : t('app.paid')} tone={test.access === 'free' ? 'mint' : 'gold'} />
+            {test.pricePaise ? <Badge text={test.purchased ? t('test.owned') : `₹${test.pricePaise / 100}`} tone={test.purchased ? 'mint' : 'gold'} /> : <Badge text={test.access === 'free' ? t('app.free') : t('app.paid')} tone={test.access === 'free' ? 'mint' : 'gold'} />}
             {test.mine.attempts > 0 ? <Badge text={`✓ ${test.mine.bestScore ?? ''}`} tone="indigo" /> : null}
           </Row>
         </View>

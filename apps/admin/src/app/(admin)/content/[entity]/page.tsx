@@ -10,6 +10,7 @@ import { useAdmin } from '@/lib/auth';
 import { ENTITIES, workflowMoves, type RefOptions } from '@/lib/content-config';
 import { fmtDate, fmtDateTime } from '@/lib/datetime';
 import { adminErrorText } from '@/lib/errors';
+import { useAdminExam } from '@/lib/exam-context';
 
 function cell(key: string, row: Record<string, unknown>): ReactNode {
   const v = row[key];
@@ -40,7 +41,11 @@ function ContentList({ entityKey }: { entityKey: string }) {
   const tree = useQuery({ queryKey: ['taxonomy'], queryFn: () => api.taxonomy(), staleTime: 60_000 });
   const refs: RefOptions = useMemo(() => ({ exams: (tree.data?.exams ?? []).map((e) => [e.id, e.shortEn]), subjects: (tree.data?.subjects ?? []).map((s) => [s.code, s.nameEn]), topics: (tree.data?.subjects ?? []).flatMap((s) => s.topics).map((t) => [t.code, `${t.nameEn}`]) }), [tree.data]);
   const term = search.trim().length >= 2 ? search.trim() : undefined;
-  const list = useQuery({ queryKey: ['content', entityKey, term, page], queryFn: () => api.contentList(cfg.path, { q: term, page, pageSize: 20 }), placeholderData: keepPreviousData });
+  const { examId, exam: currentExam } = useAdminExam();
+  // items that belong to an exam are listed for the exam chosen in the top bar, and new ones are created under it
+  const perExam = useMemo(() => cfg.fields(refs).some((f) => f.key === 'examId'), [cfg, refs]);
+  const scope = perExam ? examId ?? undefined : undefined;
+  const list = useQuery({ queryKey: ['content', entityKey, term, page, scope], queryFn: () => api.contentList(cfg.path, { q: term, page, pageSize: 20, examId: scope }), placeholderData: keepPreviousData, enabled: !perExam || !!examId });
   const canWrite = can(cfg.writePermission);
   const canPublish = can('content:publish');
   const idOf = (row: Record<string, unknown>) => String(row[cfg.idField]);
@@ -52,7 +57,7 @@ function ContentList({ entityKey }: { entityKey: string }) {
   const columns = [...cfg.columns.map((c) => ({ key: c.key, header: c.header })), { key: 'actions', header: '' }];
   return (
     <>
-      <PageHeader title={cfg.title} subtitle={cfg.intro} actions={canWrite ? <Button onClick={() => setEditing('new')}>New {cfg.singular}</Button> : undefined} />
+      <PageHeader title={perExam && currentExam ? `${cfg.title} · ${currentExam.label}` : cfg.title} subtitle={cfg.intro} actions={canWrite ? <Button onClick={() => setEditing('new')}>New {cfg.singular}</Button> : undefined} />
       <div className="mb-3 max-w-md"><label htmlFor="c-search" className="sr-only">{cfg.searchHint}</label><Input id="c-search" type="search" placeholder={cfg.searchHint} value={search} onChange={(e) => { setSearch(e.target.value); setPage(1); }} /></div>
       {list.isLoading ? <Skeleton className="h-48" /> : list.isError || !list.data ? <ErrorState message={adminErrorText(list.error)} onRetry={() => list.refetch()} /> : (
         <>
@@ -83,7 +88,7 @@ function ContentList({ entityKey }: { entityKey: string }) {
           title={editing === 'new' ? `New ${cfg.singular}` : `Edit ${cfg.singular}`}
           fields={cfg.fields(refs)}
           editing={editing !== 'new'}
-          initial={editing === 'new' ? cfg.defaults : { ...editing }}
+          initial={editing === 'new' ? { ...cfg.defaults, ...(perExam && examId ? { examId } : {}) } : { ...editing }}
           onClose={() => setEditing(null)}
           onSave={async (v) => {
             const body = Object.fromEntries(Object.entries(v).filter(([k]) => !['createdAt', 'updatedAt', 'state', ...(cfg.idField === 'id' ? ['id'] : [])].includes(k)));

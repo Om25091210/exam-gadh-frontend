@@ -9,6 +9,7 @@ import { ChestModal } from '@/home/chest';
 import { RankCard, ScoreStrip, WeakSpotCard } from '@/home/cards';
 import { AnnouncementStack } from '@/home/announcements';
 import { BannerCarousel } from '@/home/banners';
+import { PushPrompt } from '@/home/push-prompt';
 import { MissionHero } from '@/home/hero';
 import { JourneyMap } from '@/journey';
 import { useAuth } from '@/lib/auth';
@@ -87,6 +88,7 @@ export default function HomeTab() {
         <View style={{ gap: 14 }}>
           <BannerCarousel />
           <AnnouncementStack items={h.announcements} />
+          <PushPrompt />
           <MissionHero name={first} streak={h.streak.current} activeToday={h.streak.activeToday} chest={chest.data ?? null} cta={cta} onChest={() => setChestOpen(true)} />
 
           {live ? (

@@ -10,6 +10,7 @@ import { ConfirmDialog } from '@/components/confirm';
 import { StatusBadge } from '@/components/status-badge';
 import { AddQuestionsDialog, type PickedQuestion } from '@/components/tests/add-questions';
 import { ConfigFields } from '@/components/tests/config-fields';
+import { AccessPicker, accessValid, fromApi, toApi, type AccessValue } from '@/components/tests/access-picker';
 import { PickDialog } from '@/components/tests/pick-dialog';
 import { ResultsPanel } from '@/components/tests/results-panel';
 import { SectionsEditor } from '@/components/tests/sections-editor';
@@ -55,6 +56,12 @@ export default function TestPage() {
   const [picking, setPicking] = useState(false);
   const [confirm, setConfirm] = useState<'publish' | 'archive' | 'delete' | 'discard' | null>(null);
   const [problems, setProblems] = useState<string[]>([]);
+  const [accEdit, setAccEdit] = useState<AccessValue | null>(null);
+  const saveAccess = useMutation({
+    mutationFn: (a: AccessValue) => api.patchTest(id, toApi(a)),
+    onSuccess: () => { setAccEdit(null); toast.show('Access saved', 'success'); void qc.invalidateQueries({ queryKey: ['admin-test', id] }); },
+    onError: (e) => toast.show(adminErrorText(e), 'danger'),
+  });
 
   useEffect(() => {
     if (!v) return;
@@ -105,7 +112,17 @@ export default function TestPage() {
           </>
         }
       />
-      <p className="mb-3 text-sm text-ink-500">{t.examId} · {t.kind}{t.mode === 'live' ? ' (live)' : ''} · {t.access}</p>
+      <p className="mb-3 flex flex-wrap items-center gap-2 text-sm text-ink-500">
+        <span>{t.examId} · {t.kind}{t.mode === 'live' ? ' (live)' : ''} ·</span>
+        <Badge tone={t.pricePaise ? 'warning' : t.access === 'paid' ? 'info' : 'success'}>{t.pricePaise ? `₹${t.pricePaise / 100} per student` : t.access === 'paid' ? 'Premium plan' : 'Free'}</Badge>
+        {can('test:write') && !accEdit ? <button type="button" className="text-primary-700 underline" onClick={() => setAccEdit(fromApi(t))}>Change access or price</button> : null}
+      </p>
+      {accEdit ? (
+        <Card className="mb-4 space-y-3">
+          <AccessPicker value={accEdit} onChange={setAccEdit} />
+          <div className="flex gap-2"><Button loading={saveAccess.isPending} disabled={!accessValid(accEdit)} onClick={() => saveAccess.mutate(accEdit)}>Save</Button><Button variant="secondary" onClick={() => setAccEdit(null)}>Cancel</Button></div>
+        </Card>
+      ) : null}
       <Tabs label="Test" value={tab} onChange={(x) => setTab(x as Tab)} items={[{ id: 'build', label: v?.status === 'draft' ? 'Builder' : 'Version' }, { id: 'results', label: 'Results' }, { id: 'versions', label: 'Versions', count: versions.length }]} />
 
       <div className="mt-4 space-y-4">

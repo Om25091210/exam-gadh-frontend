@@ -29,7 +29,7 @@ window.onload=function(){try{var rz=new Razorpay(o);rz.on('payment.failed',funct
 }
 
 export default function Checkout() {
-  const { planId, months } = useLocalSearchParams<{ planId: string; months: string }>();
+  const { planId, months, testId } = useLocalSearchParams<{ planId?: string; months?: string; testId?: string }>();
   const { t } = useI18n();
   const { api, user, refreshUser } = useAuth();
   const qc = useQueryClient();
@@ -42,7 +42,7 @@ export default function Checkout() {
   const begin = async () => {
     setPhase('creating');
     try {
-      const o = await api.createOrder({ planId, months: Number(months) as 3 | 6 | 12 });
+      const o = testId ? await api.createTestOrder(testId) : await api.createOrder({ planId: planId!, months: Number(months) as 3 | 6 | 12 });
       setOrder(o);
       setPhase('paying');
     } catch (e) {
@@ -60,7 +60,9 @@ export default function Checkout() {
   const settle = async (): Promise<boolean> => {
     try {
       const r = await api.syncPayments();
-      if (r.credited > 0 || r.entitlements.length > 0) {
+      // a single test is paid once it opens for this student; a plan once any entitlement is active
+      const ok = testId ? !(await api.test(testId)).locked : r.credited > 0 || r.entitlements.length > 0;
+      if (ok) {
         done.current = true;
         await Promise.all([qc.invalidateQueries(), refreshUser()]);
         setPhase('paid');
@@ -82,7 +84,7 @@ export default function Checkout() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phase]);
 
-  const html = useMemo(() => (order ? checkoutHtml(order, user?.name ?? '', user?.email ?? '', `${planId} · ${months}`) : ''), [order, user, planId, months]);
+  const html = useMemo(() => (order ? checkoutHtml(order, user?.name ?? '', user?.email ?? '', testId ? 'ExamGadh test' : `${planId} · ${months}`) : ''), [order, user, planId, months, testId]);
 
   const onMessage = async (e: WebViewMessageEvent) => {
     let m: { type: string; payload?: { razorpay_order_id: string; razorpay_payment_id: string; razorpay_signature: string } };
@@ -118,7 +120,7 @@ export default function Checkout() {
       <T v="body" center>{body}</T>
       <View style={{ alignSelf: 'stretch', gap: 10, marginTop: 12 }}>
         {retry ? <Button title={t('app.retry')} onPress={() => void begin()} /> : null}
-        <Button title={t('app.close')} variant={retry ? 'soft' : 'primary'} onPress={() => router.replace('/plans')} />
+        <Button title={t('app.close')} variant={retry ? 'soft' : 'primary'} onPress={() => (testId ? router.back() : router.replace('/plans'))} />
       </View>
     </SafeAreaView>
   );

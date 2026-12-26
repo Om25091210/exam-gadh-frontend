@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
-import { useEffect } from 'react';
-import { Platform } from 'react-native';
+import { useCallback, useEffect, useState } from 'react';
+import { AppState, Linking, Platform } from 'react-native';
 import { useAuth } from '@/lib/auth';
 
 /**
@@ -50,7 +50,13 @@ function open(data: Record<string, unknown> | null | undefined) {
 }
 
 let registered: string | null = null;
+let sentAt = 0;
+const RESEND_MS = 6 * 3600_000; // re-announce the phone now and then so the server knows it is still in use
 
+/**
+ * Registers this phone for push. Runs after sign-in and again every time the app comes to the foreground, so a phone
+ * that was offline, had the permission switched on later, or got a fresh token is picked up without any user action.
+ */
 export function usePushNotifications() {
   const { status, api } = useAuth();
   useEffect(() => {
@@ -59,26 +65,30 @@ export function usePushNotifications() {
     if (!N) return;
     let off = false;
     const subs: Array<{ remove: () => void }> = [];
-    (async () => {
+    const send = async (token: string) => {
+      if (token === registered && Date.now() - sentAt < RESEND_MS) return;
+      await api.registerDevice(token, Platform.OS === 'ios' ? 'ios' : 'android');
+      registered = token;
+      sentAt = Date.now();
+    };
+    const sync = async () => {
       try {
         if (Platform.OS === 'android') {
           await N.setNotificationChannelAsync('general', { name: 'ExamGadh updates', importance: N.AndroidImportance.HIGH, sound: 'default', vibrationPattern: [0, 250, 150, 250], lightColor: '#5A3DF0' });
         }
-        const cur = await N.getPermissionsAsync();
-        const ok = cur.granted || (await N.requestPermissionsAsync()).granted;
-        if (!ok || off) return;
-        const send = async (token: string) => {
-          if (token === registered) return;
-          await api.registerDevice(token, Platform.OS === 'ios' ? 'ios' : 'android');
-          registered = token;
-        };
+        let perm = await N.getPermissionsAsync();
+        if (!perm.granted && perm.canAskAgain) perm = await N.requestPermissionsAsync();
+        if (!perm.granted || off) return;
         const t = await N.getDevicePushTokenAsync(); // the FCM registration token on Android
         if (!off && typeof t.data === 'string') await send(t.data);
-        subs.push(N.addPushTokenListener((nt) => { if (typeof nt.data === 'string') void send(nt.data).catch(() => undefined); }));
       } catch {
-        /* no Firebase config in this build, or permission refused: the in-app inbox still works */
+        /* no Firebase config in this build, or no network: the in-app inbox still works */
       }
-    })();
+    };
+    void sync();
+    const app = AppState.addEventListener('change', (st) => { if (st === 'active') void sync(); });
+    subs.push({ remove: () => app.remove() });
+    subs.push(N.addPushTokenListener((nt) => { if (typeof nt.data === 'string') void send(nt.data).catch(() => undefined); }));
     // a tap on a notification (app open, in background, or launched by it)
     subs.push(N.addNotificationResponseReceivedListener((r) => open(r.notification.request.content.data)));
     void N.getLastNotificationResponseAsync().then((r) => { if (r && !off) open(r.notification.request.content.data); }).catch(() => undefined);
@@ -87,6 +97,35 @@ export function usePushNotifications() {
       subs.forEach((x) => x.remove());
     };
   }, [status, api]);
+}
+
+/** Whether notifications are allowed on this phone, for the "turn on notifications" prompt. `enable` asks, or opens the system settings if the phone will not ask again. */
+export function usePushPermission() {
+  const [state, setState] = useState<'unknown' | 'granted' | 'denied'>('unknown');
+  const check = useCallback(async () => {
+    const N = load();
+    if (!N || Platform.OS === 'web') return setState('granted'); // nothing to ask
+    try {
+      const p = await N.getPermissionsAsync();
+      setState(p.granted ? 'granted' : 'denied');
+    } catch {
+      setState('granted');
+    }
+  }, []);
+  useEffect(() => {
+    void check();
+    const sub = AppState.addEventListener('change', (st) => { if (st === 'active') void check(); });
+    return () => sub.remove();
+  }, [check]);
+  const enable = useCallback(async () => {
+    const N = load();
+    if (!N) return;
+    const p = await N.getPermissionsAsync();
+    if (p.canAskAgain) await N.requestPermissionsAsync().catch(() => undefined);
+    else await Linking.openSettings().catch(() => undefined);
+    await check();
+  }, [check]);
+  return { state, enable };
 }
 
 /** Called on sign-out so the next person on this phone does not get the previous user's notifications. */

@@ -9,6 +9,7 @@ import { Reveal } from '@/anim';
 import { useAuth } from '@/lib/auth';
 import { useI18n } from '@/lib/i18n';
 import { C } from '@/theme';
+import { useKeyboardHeight } from '@/use-keyboard';
 import { Button, Card, Row, Screen, ScreenHeader, T } from '@/ui';
 
 export default function NewDoubt() {
@@ -16,6 +17,7 @@ export default function NewDoubt() {
   const { api } = useAuth();
   const qc = useQueryClient();
   const [text, setText] = useState('');
+  const kb = useKeyboardHeight();
   const [photo, setPhoto] = useState<{ uri: string; key: string } | null>(null);
   const [uploading, setUploading] = useState(false);
   const [debounced, setDebounced] = useState('');
@@ -58,7 +60,7 @@ export default function NewDoubt() {
   });
 
   return (
-    <Screen header={<ScreenHeader title={t('doubts.new')} />} bottomPad={40}>
+    <Screen header={<ScreenHeader title={t('doubts.new')} />} bottomPad={40 + kb} keyboardShouldPersistTaps="handled">
       <Reveal>
         <Card style={{ gap: 10 }}>
           <T v="label">{t('doubts.text')}</T>

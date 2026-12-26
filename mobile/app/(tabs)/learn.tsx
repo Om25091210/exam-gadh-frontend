@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { BookMarked, ChevronRight, Mic, Newspaper, NotebookPen, ScrollText, type LucideIcon } from 'lucide-react-native';
+import { BookMarked, ChevronRight, ListChecks, Mic, Newspaper, NotebookPen, ScrollText, type LucideIcon } from 'lucide-react-native';
 import { Pressable, View } from 'react-native';
 import { Reveal } from '@/anim';
 import { useI18n, type MessageKey } from '@/lib/i18n';
@@ -9,6 +9,7 @@ import { Row, Screen, Sticker, T, useTabPad } from '@/ui';
 const ITEMS: Array<{ href: string; title: MessageKey; sub: MessageKey; icon: LucideIcon; tone: Tone }> = [
   { href: '/notes', title: 'app.learn.notes', sub: 'app.learn.notes.sub', icon: NotebookPen, tone: 'mint' },
   { href: '/ca', title: 'app.learn.ca', sub: 'app.learn.ca.sub', icon: Newspaper, tone: 'peach' },
+  { href: '/exam-info', title: 'app.learn.syllabus', sub: 'app.learn.syllabus.sub', icon: ListChecks, tone: 'mint' },
   { href: '/pyq', title: 'app.learn.pyq', sub: 'app.learn.pyq.sub', icon: ScrollText, tone: 'lilac' },
   { href: '/materials', title: 'app.learn.material', sub: 'app.learn.material.sub', icon: BookMarked, tone: 'sky' },
   { href: '/interview', title: 'app.learn.interview', sub: 'app.learn.interview.sub', icon: Mic, tone: 'gold' },

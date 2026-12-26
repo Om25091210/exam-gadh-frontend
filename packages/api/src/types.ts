@@ -75,6 +75,9 @@ export interface TestListItem {
   endsAt: string | null;
   resultReleaseAt: string | null;
   live: boolean;
+  /** Pay-per-test price in paise; set = this test is bought on its own (a plan does not open it). */
+  pricePaise?: number | null;
+  purchased?: boolean;
   locked: boolean;
   mine: { attempts: number; inProgressAttemptId: string | null; bestScore: number | null };
 }
@@ -94,6 +97,7 @@ export interface TestDetail {
   kind: TestKind;
   mode: 'static' | 'live';
   access: 'free' | 'paid';
+  pricePaise?: number | null;
   locked: boolean;
   version: number;
   durationMin: number;
@@ -385,6 +389,7 @@ export interface PyqPaper {
   durationMin: number | null;
   maxScore: number | null;
   access: 'free' | 'paid';
+  pricePaise?: number | null;
   locked: boolean;
 }
 export interface PyqYears {
@@ -1029,6 +1034,7 @@ export interface Banner {
   linkUrl: string | null;
 }
 export interface LiveItem {
+  pricePaise?: number | null;
   id: string;
   titleEn: string;
   titleHi: string;

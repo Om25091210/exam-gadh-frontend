@@ -1,8 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useLocalSearchParams } from 'expo-router';
 import { Send, Star } from 'lucide-react-native';
-import { useRef, useState } from 'react';
-import { Alert, Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, TextInput, View } from 'react-native';
+import { useCallback, useRef, useState } from 'react';
+import { Alert, Image, Pressable, ScrollView, TextInput, View } from 'react-native';
 import type { ScrollViewInstance } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ApiError } from '@eg/api';
@@ -10,6 +10,7 @@ import { Reveal } from '@/anim';
 import { useAuth } from '@/lib/auth';
 import { useI18n } from '@/lib/i18n';
 import { C, shadow } from '@/theme';
+import { useKeyboardHeight } from '@/use-keyboard';
 import { Badge, Button, ErrorBox, Loading, Row, ScreenHeader, T } from '@/ui';
 
 export default function DoubtThread() {
@@ -19,6 +20,7 @@ export default function DoubtThread() {
   const qc = useQueryClient();
   const scroll = useRef<ScrollViewInstance>(null);
   const [reply, setReply] = useState('');
+  const kb = useKeyboardHeight(useCallback(() => { setTimeout(() => scroll.current?.scrollToEnd({ animated: true }), 60); }, []));
   const q = useQuery({ queryKey: ['doubt', id], queryFn: () => api.doubt(id), refetchInterval: 20_000 });
   const refresh = () => {
     void qc.invalidateQueries({ queryKey: ['doubt', id] });
@@ -42,8 +44,8 @@ export default function DoubtThread() {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }}>
       <ScreenHeader title={t('doubts.title')} right={<Badge text={t(`doubts.status.${d.status}` as 'doubts.status.open')} tone={d.status === 'answered' ? 'mint' : d.status === 'open' ? 'gold' : 'gray'} />} />
-      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <ScrollView ref={scroll} contentContainerStyle={{ padding: 16, gap: 12 }} onContentSizeChange={() => scroll.current?.scrollToEnd({ animated: false })}>
+      <View style={{ flex: 1, paddingBottom: kb }}>
+        <ScrollView ref={scroll} keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive" contentContainerStyle={{ padding: 16, gap: 12 }} onContentSizeChange={() => scroll.current?.scrollToEnd({ animated: false })}>
           {d.status === 'open' ? <T v="small" center>{t('doubts.sla', { time: date(d.slaDueAt) })}</T> : null}
           {d.messages.map((m, i) => {
             const mine = m.from === 'student';
@@ -83,7 +85,7 @@ export default function DoubtThread() {
             </Row>
           </View>
         ) : null}
-      </KeyboardAvoidingView>
+      </View>
     </SafeAreaView>
   );
 }

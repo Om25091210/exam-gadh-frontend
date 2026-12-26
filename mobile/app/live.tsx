@@ -61,7 +61,7 @@ function LiveCard({ item, now }: { item: LiveItem; now: number }) {
               </Row>
             ) : <Button title={t('app.test.resume')} variant="white" onPress={() => router.push(`/attempt/${item.mine!.attemptId}`)} />
           ) : item.locked ? (
-            <Button title={t('pm.badge')} variant="white" icon={Lock} onPress={() => router.push('/plans')} />
+            <Button title={item.pricePaise ? t('test.buy', { n: item.pricePaise / 100 }) : t('pm.badge')} variant="white" icon={Lock} onPress={() => router.push(item.pricePaise ? `/test/${item.id}` : '/plans')} />
           ) : (
             <>
               <Button title={t('live.start')} variant="white" onPress={() => router.push(`/test/${item.id}`)} />

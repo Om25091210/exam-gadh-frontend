@@ -147,6 +147,7 @@ export function createStudentApi(http: Http) {
     // billing
     plans: () => http.get<BillingPlan[]>('/plans'),
     entitlements: () => http.get<Entitlement[]>('/entitlements'),
+    createTestOrder: (testId: string) => http.post<CreatedOrder>('/billing/test-orders', { testId }),
     createOrder: (b: { planId: string; months: 3 | 6 | 12 }) => http.post<CreatedOrder>('/billing/orders', b),
     /** "I paid but see nothing": the server asks Razorpay about this student's recent unpaid orders and credits the paid ones. */
     syncPayments: () => http.post<{ credited: number; entitlements: Entitlement[] }>('/billing/sync'),
