@@ -1,10 +1,12 @@
 'use client';
 import { useI18n } from '@eg/i18n';
 import { Alert, Avatar, Badge, buttonClasses, Card, ErrorState, ProgressBar, Section, Skeleton, Sticker, type StickerTone } from '@eg/ui';
-import { BarChart3, Bell, Bookmark, CalendarCheck, Flame, Layers, MessageCircleQuestion, Mic, NotebookPen, Newspaper, PlayCircle, Radio, ScrollText, Target, Trophy, type LucideIcon } from 'lucide-react';
+import { BarChart3, Bell, Bookmark, CalendarCheck, Flame, ListChecks, Layers, MessageCircleQuestion, Mic, NotebookPen, Newspaper, PlayCircle, Radio, ScrollText, Target, Trophy, type LucideIcon } from 'lucide-react';
 import type { MessageKey } from '@eg/i18n';
 import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
+import { BannerCarousel } from '@/components/home/banners';
+import { LiveBoard } from '@/components/live-board';
 import { BattleCard } from '@/components/home/battle-card';
 import { JourneyMap } from '@/components/home/journey-map';
 import { useApi, useAuth } from '@/lib/auth';
@@ -17,6 +19,7 @@ const EXPLORE: Array<{ href: string; label: MessageKey; icon: LucideIcon; tone: 
   { href: '/learn/materials', label: 'explore.notes', icon: NotebookPen, tone: 'sky' },
   { href: '/learn/ca', label: 'nav.currentAffairs', icon: Newspaper, tone: 'peach' },
   { href: '/learn/pyq', label: 'nav.pyq', icon: ScrollText, tone: 'lilac' },
+  { href: '/learn/syllabus', label: 'app.learn.syllabus', icon: ListChecks, tone: 'mint' },
   { href: '/doubts', label: 'nav.doubts', icon: MessageCircleQuestion, tone: 'sky' },
   { href: '/planner', label: 'nav.planner', icon: CalendarCheck, tone: 'gold' },
   { href: '/leaderboard', label: 'nav.leaderboard', icon: Trophy, tone: 'pink' },
@@ -72,6 +75,8 @@ export default function HomePage() {
             {(unread.data?.unread ?? 0) > 0 ? <span aria-hidden className="absolute right-1 top-1 size-3 rounded-full bg-danger-600 ring-2 ring-white" /> : null}
           </Link>
         </header>
+
+        <BannerCarousel />
 
         {/* three colourful stat tiles */}
         <ul className="grid grid-cols-3 gap-3">
@@ -129,6 +134,8 @@ export default function HomePage() {
             <span className={buttonClasses('primary', 'sm')}>{t('home.continue.resume')}</span>
           </Link>
         ) : null}
+
+        <LiveBoard limit={2} />
 
         <BattleCard />
 

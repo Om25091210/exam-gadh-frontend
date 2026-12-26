@@ -34,7 +34,7 @@ function RequestForm({ onDone }: { onDone: () => void }) {
   return (
     <Card className="space-y-4">
       <p className="text-ink-700">{t('planner.intro')}</p>
-      <Field label={t('planner.exam')}>{(p) => <Select {...p} value={examId} onChange={(e) => setExamId(e.target.value)}><option value="">—</option>{exams.data?.map((e) => <option key={e.id} value={e.id}>{b(e.nameEn, e.nameHi)}</option>)}</Select>}</Field>
+      <Field label={t('planner.exam')}>{(p) => <Select {...p} value={examId} onChange={(e) => setExamId(e.target.value)}><option value="">—</option>{exams.data?.filter((e) => !user?.targetExam || e.id === user.targetExam).map((e) => <option key={e.id} value={e.id}>{b(e.nameEn, e.nameHi)}</option>)}</Select>}</Field>
       <Field label={t('planner.hours')}>{(p) => <Select {...p} value={hours} onChange={(e) => setHours(Number(e.target.value))}>{[1, 2, 3, 4, 5, 6, 8, 10].map((h) => <option key={h} value={h}>{h}</option>)}</Select>}</Field>
       <Field label={t('planner.examDate')}>{(p) => <Input {...p} type="date" min={tomorrow} value={date} onChange={(e) => setDate(e.target.value)} />}</Field>
       {mut.isError ? <Alert tone="danger">{t(errorKey(mut.error))}</Alert> : null}

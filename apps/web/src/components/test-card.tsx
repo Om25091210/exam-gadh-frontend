@@ -12,7 +12,7 @@ export function TestCard({ test }: { test: TestListItem }) {
     <Card as="li" className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center gap-2">
         <Badge tone={test.kind === 'live' ? 'success' : 'neutral'}>{t(`tests.kind.${test.kind}` as MessageKey)}</Badge>
-        {test.access === 'paid' ? <Badge tone={test.locked ? 'warning' : 'info'}>{test.locked ? <Lock className="size-3" aria-hidden /> : null}{t('common.paid')}</Badge> : <Badge tone="info">{t('common.free')}</Badge>}
+        {test.pricePaise ? <Badge tone={test.purchased ? 'success' : 'warning'}>{test.purchased ? t('test.owned') : <><Lock className="size-3" aria-hidden />₹{test.pricePaise / 100}</>}</Badge> : test.access === 'paid' ? <Badge tone={test.locked ? 'warning' : 'info'}>{test.locked ? <Lock className="size-3" aria-hidden /> : null}{t('common.paid')}</Badge> : <Badge tone="info">{t('common.free')}</Badge>}
         {test.pyqYear ? <Badge>{test.pyqYear}</Badge> : null}
         {test.mine.attempts > 0 ? <Badge tone="success">{t('tests.attempted')}</Badge> : null}
       </div>
@@ -30,7 +30,7 @@ export function TestCard({ test }: { test: TestListItem }) {
       </div>
       <div className="mt-auto flex gap-2">
         <Link href={running ? `/attempt/${running}` : `/tests/${test.id}`} className={buttonClasses(running ? 'primary' : 'secondary', 'sm')}>
-          {running ? t('tests.resume') : test.locked ? t('tests.paid.cta') : t('tests.instructions')}
+          {running ? t('tests.resume') : test.locked ? (test.pricePaise ? t('test.buy', { n: test.pricePaise / 100 }) : t('tests.paid.cta')) : t('tests.instructions')}
         </Link>
       </div>
     </Card>

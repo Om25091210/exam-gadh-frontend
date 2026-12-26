@@ -1,30 +1,21 @@
 'use client';
 import { useI18n } from '@eg/i18n';
-import { Badge, buttonClasses, Card, EmptyState, ErrorState, PageHeader, ProgressBar, Section, Select, Skeleton } from '@eg/ui';
+import { Badge, buttonClasses, Card, EmptyState, ErrorState, PageHeader, ProgressBar, Section, Skeleton } from '@eg/ui';
 import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
-import { useState } from 'react';
-import { useApi } from '@/lib/auth';
+import { useApi, useAuth } from '@/lib/auth';
 
 export default function PyqPage() {
   const { t, b, fmt } = useI18n();
   const api = useApi();
-  const [examId, setExamId] = useState('');
-  const exams = useQuery({ queryKey: ['exams'], queryFn: () => api.exams(), staleTime: 10 * 60_000 });
+  const { user } = useAuth();
+  const examId = user?.targetExam ?? '';
   const pyq = useQuery({ queryKey: ['pyq', examId], queryFn: () => api.pyq({ examId: examId || undefined }) });
   const freq = useQuery({ queryKey: ['pyq-freq', examId], queryFn: () => api.pyqFrequency(examId || undefined) });
 
   return (
     <>
       <PageHeader title={t('pyq.title')} />
-      <div className="mb-4 max-w-xs">
-        <label className="sr-only" htmlFor="pyq-exam">{t('tests.filter.exam')}</label>
-        <Select id="pyq-exam" value={examId} onChange={(e) => setExamId(e.target.value)}>
-          <option value="">{t('common.all')} · {t('tests.filter.exam')}</option>
-          {exams.data?.map((e) => <option key={e.id} value={e.id}>{b(e.nameEn, e.nameHi)}</option>)}
-        </Select>
-      </div>
-
       {freq.data && freq.data.total > 0 ? (
         <Section title={t('pyq.freq')}>
           <Card>
@@ -47,10 +38,10 @@ export default function PyqPage() {
             <ul className="grid gap-3 sm:grid-cols-2">
               {y.papers.map((p) => (
                 <Card as="li" key={p.id} className="flex flex-col gap-2">
-                  <div className="flex flex-wrap gap-2">{p.paper ? <Badge>{b(p.paper.nameEn, p.paper.nameHi)}</Badge> : null}{p.access === 'paid' ? <Badge tone={p.locked ? 'warning' : 'info'}>{t('common.paid')}</Badge> : <Badge tone="info">{t('common.free')}</Badge>}</div>
+                  <div className="flex flex-wrap gap-2">{p.paper ? <Badge>{b(p.paper.nameEn, p.paper.nameHi)}</Badge> : null}{p.access === 'paid' ? <Badge tone={p.locked ? 'warning' : 'info'}>{p.pricePaise ? `₹${p.pricePaise / 100}` : t('common.paid')}</Badge> : <Badge tone="info">{t('common.free')}</Badge>}</div>
                   <p className="font-semibold">{b(p.titleEn, p.titleHi)}</p>
                   <p className="text-sm text-ink-500">{p.questionCount != null ? t('common.questions', { n: p.questionCount }) : ''}{p.durationMin ? ` · ${t('common.minutes', { n: p.durationMin })}` : ''}</p>
-                  <Link href={`/tests/${p.id}`} className={buttonClasses(p.locked ? 'accent' : 'primary', 'sm', 'mt-auto self-start')}>{p.locked ? t('tests.paid.cta') : t('tests.instructions')}</Link>
+                  <Link href={`/tests/${p.id}`} className={buttonClasses(p.locked ? 'accent' : 'primary', 'sm', 'mt-auto self-start')}>{p.locked ? (p.pricePaise ? t('test.buy', { n: p.pricePaise / 100 }) : t('tests.paid.cta')) : t('tests.instructions')}</Link>
                 </Card>
               ))}
             </ul>

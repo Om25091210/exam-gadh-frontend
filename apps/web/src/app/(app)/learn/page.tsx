@@ -1,11 +1,12 @@
 'use client';
 import { useI18n, type MessageKey } from '@eg/i18n';
 import { Card, PageHeader } from '@eg/ui';
-import { BookOpenText, CalendarDays, FileText, HelpCircle, Mic, Newspaper, type LucideIcon } from 'lucide-react';
+import { BookOpenText, CalendarDays, FileText, HelpCircle, ListChecks, Mic, Newspaper, type LucideIcon } from 'lucide-react';
 import Link from 'next/link';
 
 const ITEMS: Array<{ href: string; title: MessageKey; desc: MessageKey; icon: LucideIcon }> = [
   { href: '/learn/ca', title: 'nav.currentAffairs', desc: 'learn.ca.desc', icon: Newspaper },
+  { href: '/learn/syllabus', title: 'app.learn.syllabus', desc: 'app.learn.syllabus.sub', icon: ListChecks },
   { href: '/learn/pyq', title: 'nav.pyq', desc: 'learn.pyq.desc', icon: FileText },
   { href: '/learn/materials', title: 'nav.materials', desc: 'learn.materials.desc', icon: BookOpenText },
   { href: '/learn/updates', title: 'nav.updates', desc: 'learn.updates.desc', icon: CalendarDays },

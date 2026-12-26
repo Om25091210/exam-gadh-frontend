@@ -1,11 +1,12 @@
 'use client';
 import { useI18n, type Lang, type MessageKey } from '@eg/i18n';
 import { Alert, Badge, Button, buttonClasses, Card, Checkbox, ErrorState, PageHeader, RichText, Skeleton, Table } from '@eg/ui';
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { useState } from 'react';
-import { useApi } from '@/lib/auth';
+import { useApi, useAuth } from '@/lib/auth';
+import { openCheckout } from '@/lib/razorpay';
 import { errorKey } from '@/lib/errors';
 
 export default function TestDetailPage() {
@@ -13,6 +14,9 @@ export default function TestDetailPage() {
   const { t, b, lang, fmt } = useI18n();
   const api = useApi();
   const router = useRouter();
+  const { user } = useAuth();
+  const qc = useQueryClient();
+  const [payMsg, setPayMsg] = useState<{ tone: 'success' | 'danger' | 'info' | 'warning'; text: string } | null>(null);
   const [agree, setAgree] = useState(false);
   const [testLang, setTestLang] = useState<Lang>(lang);
 
@@ -20,6 +24,24 @@ export default function TestDetailPage() {
   const start = useMutation({
     mutationFn: (practice: boolean) => api.startAttempt(id, { language: testLang, practice }),
     onSuccess: (a) => router.push(`/attempt/${a.attemptId}`),
+  });
+
+  // a test sold on its own: pay once, then it opens for this student
+  const buy = useMutation({
+    mutationFn: async () => {
+      setPayMsg(null);
+      const order = await api.createTestOrder(id);
+      const r = await openCheckout({ keyId: order.keyId, orderId: order.razorpayOrderId, amountPaise: order.amountPaise, currency: order.currency, description: 'ExamGadh test', name: user?.name, email: user?.email });
+      if (r.status === 'dismissed') return 'cancelled' as const;
+      if (r.status === 'failed') return 'failed' as const;
+      setPayMsg({ tone: 'info', text: t('plans.pay.processing') });
+      try { await api.verifyPayment(r.payment); return 'paid' as const; } catch { return 'unverified' as const; }
+    },
+    onSuccess: async (r) => {
+      setPayMsg(r === 'paid' ? { tone: 'success', text: t('plans.pay.success') } : r === 'failed' ? { tone: 'danger', text: t('plans.pay.failed') } : r === 'cancelled' ? { tone: 'info', text: t('plans.pay.cancelled') } : { tone: 'warning', text: t('plans.pay.verifyFailed') });
+      await Promise.all([qc.invalidateQueries({ queryKey: ['test', id] }), qc.invalidateQueries({ queryKey: ['tests'] }), qc.invalidateQueries({ queryKey: ['live-board'] })]);
+    },
+    onError: (e) => setPayMsg({ tone: 'danger', text: t(errorKey(e)) }),
   });
 
   if (q.isLoading) return <Skeleton className="h-64" />;
@@ -41,6 +63,7 @@ export default function TestDetailPage() {
         <Badge>{t('common.questions', { n: d.questionCount })}</Badge>
         <Badge>{t('common.minutes', { n: d.durationMin })}</Badge>
         <Badge>{t('common.marks', { n: fmt.number(d.maxScore, 1) })}</Badge>
+        {d.pricePaise ? <Badge tone={d.locked ? 'warning' : 'success'}>{d.locked ? `₹${d.pricePaise / 100}` : t('test.owned')}</Badge> : null}
         {d.attemptLimit ? <Badge>{t('tests.attemptLimit', { n: d.attemptLimit })}</Badge> : null}
       </div>
 
@@ -97,8 +120,18 @@ export default function TestDetailPage() {
           <Card className="space-y-3 md:sticky md:top-20">
             {d.locked ? (
               <>
-                <Alert tone="warning">{t('error.PAYMENT_REQUIRED')}</Alert>
-                <Link href="/plans" className={buttonClasses('accent', 'lg', 'w-full')}>{t('tests.paid.cta')}</Link>
+                {d.pricePaise ? (
+                  <>
+                    <Alert tone="warning">{t('test.buy.note')}</Alert>
+                    {payMsg ? <Alert tone={payMsg.tone}>{payMsg.text}</Alert> : null}
+                    <Button size="lg" className="w-full" loading={buy.isPending} onClick={() => buy.mutate()}>{t('test.buy', { n: d.pricePaise / 100 })}</Button>
+                  </>
+                ) : (
+                  <>
+                    <Alert tone="warning">{t('error.PAYMENT_REQUIRED')}</Alert>
+                    <Link href="/plans" className={buttonClasses('accent', 'lg', 'w-full')}>{t('tests.paid.cta')}</Link>
+                  </>
+                )}
               </>
             ) : running ? (
               <Link href={`/attempt/${running.id}`} className={buttonClasses('primary', 'lg', 'w-full')}>{t('tests.resume')}</Link>

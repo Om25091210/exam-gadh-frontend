@@ -6,17 +6,19 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense } from 'react';
 import { TestCard } from '@/components/test-card';
-import { useApi } from '@/lib/auth';
+import { LiveBoard } from '@/components/live-board';
+import { useApi, useAuth } from '@/lib/auth';
 
 const KINDS: TestKind[] = ['mock', 'topic', 'subject', 'pyq', 'csat', 'sectional', 'daily', 'live', 'diagnostic'];
 
 function TestsInner() {
-  const { t, b } = useI18n();
+  const { t } = useI18n();
   const api = useApi();
+  const { user } = useAuth();
   const router = useRouter();
   const sp = useSearchParams();
   const filters = {
-    examId: sp.get('exam') || undefined,
+    examId: user?.targetExam || undefined,
     kind: (sp.get('kind') as TestKind | null) || undefined,
     access: (sp.get('access') as 'free' | 'paid' | null) || undefined,
     page: Number(sp.get('page') ?? 1) || 1,
@@ -31,20 +33,13 @@ function TestsInner() {
     router.replace(`/tests?${next.toString()}`);
   };
 
-  const exams = useQuery({ queryKey: ['exams'], queryFn: () => api.exams(), staleTime: 10 * 60_000 });
   const q = useQuery({ queryKey: ['tests', filters], queryFn: () => api.tests({ ...filters, pageSize: 12 }), placeholderData: keepPreviousData });
 
   return (
     <>
       <PageHeader title={t('tests.title')} />
-      <div className="mb-4 grid grid-cols-1 gap-2 sm:grid-cols-3">
-        <label className="sr-only" htmlFor="f-exam">{t('tests.filter.exam')}</label>
-        <Select id="f-exam" value={filters.examId ?? ''} onChange={(e) => set({ exam: e.target.value })}>
-          <option value="">{t('common.all')} · {t('tests.filter.exam')}</option>
-          {exams.data?.map((e) => (
-            <option key={e.id} value={e.id}>{b(e.nameEn, e.nameHi)}</option>
-          ))}
-        </Select>
+      <div className="mb-4"><LiveBoard /></div>
+      <div className="mb-4 grid grid-cols-1 gap-2 sm:grid-cols-2">
         <label className="sr-only" htmlFor="f-kind">{t('tests.filter.kind')}</label>
         <Select id="f-kind" value={filters.kind ?? ''} onChange={(e) => set({ kind: e.target.value })}>
           <option value="">{t('tests.kind.all')}</option>

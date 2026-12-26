@@ -1,6 +1,6 @@
 'use client';
 import { useI18n } from '@eg/i18n';
-import { Alert, Button, Card, Checkbox, Field, Input, Modal, PageHeader, Section, Select, useToast } from '@eg/ui';
+import { Alert, Button, buttonClasses, Card, Checkbox, Field, Input, Modal, PageHeader, Section, Select, useToast } from '@eg/ui';
 import { BarChart3, CalendarCheck, CreditCard, HelpCircle, LogOut, MessageCircleQuestion, Megaphone, Mic, ReceiptText, Target, type LucideIcon } from 'lucide-react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
@@ -30,13 +30,12 @@ export default function MePage() {
   const ents = useQuery({ queryKey: ['entitlements'], queryFn: () => api.entitlements() });
   const [name, setName] = useState(user?.name ?? '');
   const [district, setDistrict] = useState(user?.district ?? '');
-  const [exam, setExam] = useState(user?.targetExam ?? '');
   const [showBoard, setShowBoard] = useState(user?.showOnLeaderboard ?? true);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [confirmText, setConfirmText] = useState('');
 
   const save = useMutation({
-    mutationFn: () => api.updateMe({ name: name.trim(), district: district.trim() || undefined, targetExam: exam || undefined, language: lang, showOnLeaderboard: showBoard }),
+    mutationFn: () => api.updateMe({ name: name.trim(), district: district.trim() || undefined, language: lang, showOnLeaderboard: showBoard }),
     onSuccess: (u) => { setUser(u); toast.show(t('profile.saved'), 'success'); },
     onError: (e) => toast.show(t(errorKey(e)), 'danger'),
   });
@@ -78,7 +77,10 @@ export default function MePage() {
             <Field label={t('profile.name')}>{(p) => <Input {...p} value={name} onChange={(e) => setName(e.target.value)} maxLength={80} required />}</Field>
             <Field label={t('profile.email')}>{(p) => <Input {...p} value={user.email} readOnly />}</Field>
             <Field label={t('profile.district')}>{(p) => <Input {...p} value={district} onChange={(e) => setDistrict(e.target.value)} maxLength={60} placeholder={t('profile.district.placeholder')} />}</Field>
-            <Field label={t('profile.targetExam')}>{(p) => <Select {...p} value={exam} onChange={(e) => setExam(e.target.value)}><option value="">—</option>{exams.data?.map((x) => <option key={x.id} value={x.id}>{b(x.nameEn, x.nameHi)}</option>)}</Select>}</Field>
+            <div className="flex items-center justify-between gap-3 rounded-2xl bg-primary-50 p-3">
+              <div className="min-w-0"><p className="text-xs font-bold uppercase tracking-wide text-ink-500">{t('exam.mine')}</p><p className="truncate font-bold text-primary-800">{(() => { const x = exams.data?.find((e) => e.id === user.targetExam); return x ? b(x.nameEn, x.nameHi) : '—'; })()}</p></div>
+              <Link href="/exam?change=1" className={buttonClasses('secondary', 'sm')}>{t('exam.change.btn')}</Link>
+            </div>
             <Field label={t('profile.language')}>{(p) => <Select {...p} value={lang} onChange={(e) => setLang(e.target.value as 'hi' | 'en')}><option value="hi">हिन्दी</option><option value="en">English</option></Select>}</Field>
             <Checkbox checked={showBoard} onChange={(e) => setShowBoard(e.target.checked)} label={t('profile.leaderboard')} />
             <Button type="submit" loading={save.isPending}>{t('common.save')}</Button>
