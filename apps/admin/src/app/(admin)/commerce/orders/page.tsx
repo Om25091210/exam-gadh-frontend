@@ -56,7 +56,7 @@ function OrdersInner() {
         <>
           <p className="mb-2 text-sm text-ink-500">{q.data.total} orders · {rupees(q.data.totalAmountPaise)} in this view</p>
           <Table caption="Orders" empty={<EmptyState title="No orders match" />} columns={[{ key: 'w', header: 'When' }, { key: 's', header: 'Student' }, { key: 'p', header: 'Plan' }, { key: 'a', header: 'Amount' }, { key: 'st', header: 'Status' }, { key: 'o', header: '' }]}
-            rows={q.data.items.map((o) => ({ key: o.id, cells: { w: fmtDateTime(o.createdAt), s: <Link href={`/users/${o.user.id}`} className="text-primary-700 underline">{o.user.name}</Link>, p: `${o.plan.nameEn} · ${o.months} mo${o.couponCode ? ` · ${o.couponCode}` : ''}`, a: rupees(o.amountPaise), st: <StatusBadge status={o.status} />, o: <Link href={`/commerce/orders/${o.id}`} className="text-primary-700 underline">Open</Link> } }))} />
+            rows={q.data.items.map((o) => ({ key: o.id, cells: { w: fmtDateTime(o.createdAt), s: <Link href={`/users/${o.user.id}`} className="text-primary-700 underline">{o.user.name}</Link>, p: `${o.plan ? `${o.plan.nameEn} · ${o.months} mo` : `Test: ${o.test?.titleEn ?? '—'}`}${o.couponCode ? ` · ${o.couponCode}` : ''}`, a: rupees(o.amountPaise), st: <StatusBadge status={o.status} />, o: <Link href={`/commerce/orders/${o.id}`} className="text-primary-700 underline">Open</Link> } }))} />
           <Pagination page={q.data.page} pageSize={q.data.pageSize} total={q.data.total} onPage={(p) => f.set({ page: String(p) }, '/commerce/orders')} />
         </>
       )}

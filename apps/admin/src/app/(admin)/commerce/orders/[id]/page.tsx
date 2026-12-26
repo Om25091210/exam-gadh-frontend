@@ -30,7 +30,7 @@ export default function OrderPage() {
     <>
       <PageHeader title={`Order ${o.razorpayOrderId}`} subtitle={`${o.user.name} · ${o.user.email}`} actions={<><StatusBadge status={o.status} /><Link href="/commerce/orders" className={buttonClasses('secondary', 'sm')}>Back</Link></>} />
       <div className="mb-4 grid gap-3 sm:grid-cols-4">
-        <Card><p className="text-sm text-ink-500">Plan</p><p className="font-semibold">{o.plan.nameEn} · {o.months} months</p></Card>
+        <Card><p className="text-sm text-ink-500">{o.plan ? 'Plan' : 'Single test'}</p><p className="font-semibold">{o.plan ? `${o.plan.nameEn} · ${o.months} months` : (o.test?.titleEn ?? '—')}</p></Card>
         <Card><p className="text-sm text-ink-500">Amount</p><p className="font-semibold">{rupees(o.amountPaise)}</p></Card>
         <Card><p className="text-sm text-ink-500">Created</p><p className="font-semibold">{fmtDateTime(o.createdAt)}</p></Card>
         <Card><p className="text-sm text-ink-500">Invoice</p><p className="font-semibold">{o.invoice?.number ?? '—'}</p></Card>

@@ -470,15 +470,17 @@ export interface AdminCoupon {
 }
 export interface AdminOrderRow {
   id: string;
-  planId: string;
-  months: number;
+  planId: string | null;
+  months: number | null;
   amountPaise: number;
   status: 'created' | 'paid' | 'failed' | 'refunded';
   razorpayOrderId: string;
   couponCode: string | null;
   createdAt: string;
   user: { id: string; name: string };
-  plan: { id: string; nameEn: string };
+  /** Plan orders have a plan; a pay-per-test order has a test instead. */
+  plan: { id: string; nameEn: string } | null;
+  test: { id: string; titleEn: string } | null;
 }
 export interface AdminOrderDetail extends Omit<AdminOrderRow, 'user'> {
   user: { id: string; name: string; email: string };

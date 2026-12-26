@@ -60,7 +60,7 @@ export default function UserPage() {
       </Section>
       <Section title="Orders">
         <Table caption="Orders" empty={<p className="text-ink-500">No orders.</p>} columns={[{ key: 'p', header: 'Plan' }, { key: 'a', header: 'Amount' }, { key: 's', header: 'Status' }, { key: 'w', header: 'When' }]}
-          rows={u.orders.map((o) => ({ key: o.id, cells: { p: `${o.planId} · ${o.months} mo`, a: rupees(o.amountPaise), s: <StatusBadge status={o.status} />, w: fmtDateTime(o.createdAt) } }))} />
+          rows={u.orders.map((o) => ({ key: o.id, cells: { p: o.planId ? `${o.planId} · ${o.months} mo` : 'Single test', a: rupees(o.amountPaise), s: <StatusBadge status={o.status} />, w: fmtDateTime(o.createdAt) } }))} />
       </Section>
       <Section title="Topic accuracy">
         <Table caption="Topics" empty={<p className="text-ink-500">No answers yet.</p>} columns={[{ key: 't', header: 'Topic' }, { key: 'a', header: 'Answered' }, { key: 'c', header: 'Correct' }, { key: 'p', header: 'Accuracy' }]} rows={u.topicStats.map((t) => ({ key: t.topicCode, cells: { t: t.topicCode, a: t.attempted, c: t.correct, p: t.accuracyPct == null ? '—' : `${t.accuracyPct}%` } }))} />
