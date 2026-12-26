@@ -1,5 +1,5 @@
 import type { Http } from './client';
-import type { Banner, LiveBoard, NoteSearchItem, OfficialSyllabus, PlannerCalendar, PlannerCreateBody, PlannerOptions, PlannerState, PlannerSubjects, PlannerTask, PlannerUpdateBody, AreaSubject, AreaTopic, CaFacets, TestSearch, CaLibrary, MistakeList, Progress, TestsHub, NoteLibrary, BattleLeaderboard, ChestState, BattleMe, NoteDetail, NoteListItem, Subject, Analytics, BillingPlan, CaItem, CaMonth, CreatedOrder, DoubtCreateBody, DoubtListItem, DoubtQuota, DoubtStatus, DoubtThread, Entitlement, Faq, InterviewQuestion, MaterialDetail, MaterialItem, MentorRequestView, NotificationPage, OrderRow, OverallLeaderboard, PlanToday, PracticeBody, PresignedPost, PyqFrequency, PyqYears, Receipt, Revision, SeriesDetail, SeriesSummary, BookmarkBody, Bookmarks, QuestionNote, ReportReason, AttemptResultView, Home, Updates, AttemptView, Exam, LeaderboardEntry, Me, Page, Review, SaveStateBody, SaveStateResult, TestDetail, TestKind, TestListItem, User } from './types';
+import type { SupportTicket, TicketCategory, Banner, LiveBoard, NoteSearchItem, OfficialSyllabus, PlannerCalendar, PlannerCreateBody, PlannerOptions, PlannerState, PlannerSubjects, PlannerTask, PlannerUpdateBody, AreaSubject, AreaTopic, CaFacets, TestSearch, CaLibrary, MistakeList, Progress, TestsHub, NoteLibrary, BattleLeaderboard, ChestState, BattleMe, NoteDetail, NoteListItem, Subject, Analytics, BillingPlan, CaItem, CaMonth, CreatedOrder, DoubtCreateBody, DoubtListItem, DoubtQuota, DoubtStatus, DoubtThread, Entitlement, Faq, InterviewQuestion, MaterialDetail, MaterialItem, MentorRequestView, NotificationPage, OrderRow, OverallLeaderboard, PlanToday, PracticeBody, PresignedPost, PyqFrequency, PyqYears, Receipt, Revision, SeriesDetail, SeriesSummary, BookmarkBody, Bookmarks, QuestionNote, ReportReason, AttemptResultView, Home, Updates, AttemptView, Exam, LeaderboardEntry, Me, Page, Review, SaveStateBody, SaveStateResult, TestDetail, TestKind, TestListItem, User } from './types';
 
 export interface TestFilters {
   examId?: string;
@@ -50,6 +50,9 @@ export function createStudentApi(http: Http) {
     exams: () => http.get<Exam[]>('/exams'),
     subjects: () => http.get<Subject[]>('/subjects'),
     home: () => http.get<Home>('/home'),
+    createTicket: (b: { category: TicketCategory; subject: string; message: string }) => http.post<SupportTicket>('/support/tickets', b),
+    myTickets: () => http.get<{ items: SupportTicket[] }>('/support/tickets'),
+    appVersion: () => http.get<{ latestVersionCode: number; minVersionCode: number; latestVersionName: string; storeUrl: string }>('/app/version'),
     banners: () => http.get<Banner[]>('/banners'),
     liveBoard: () => http.get<LiveBoard>('/tests/live'),
     updates: (examId?: string) => http.get<Updates>('/updates', { examId }),

@@ -7,6 +7,8 @@ import { useState } from 'react';
 import { useAdmin } from '@/lib/auth';
 
 const ALERT_LINK: Record<string, string> = {
+  help_overdue: '/support',
+  help_open: '/support',
   failed_payments: '/commerce/orders',
   doubts_overdue: '/doubts?sla=overdue',
   doubts_due_soon: '/doubts?sla=due_soon',

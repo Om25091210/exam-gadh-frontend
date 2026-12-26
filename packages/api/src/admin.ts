@@ -1,6 +1,6 @@
 import type { Http } from './client';
 import type { NoteDocument, AdminLoginResult, AdminMe, ContentStatus, Dashboard, QuestionDetail, QuestionInput, QuestionListFilter, QuestionReportRow, QuestionRow, TaxonomyTree } from './admin-types';
-import type { Page, SyllabusArea } from './types';
+import type { AdminSupportList, Page, SyllabusArea } from './types';
 import type { AdminCoupon, AdminDoubtRow, AdminDoubtThread, AdminMentorDetail, AdminMentorRow, AdminOrderDetail, AdminOrderRow, AdminPlan, AdminTestDetail, AdminTestRow, AdminUserDetail, AdminUserRow, AuditRow, BuilderVersion, ContentRow, ContentStatusName, CreateTestInput, DoubtStats, ImportCommitResult, ImportJobRow, ImportPreview, PickResult, PickRule, ReconcileReport, SeriesRow, SettingsView, StaffRole, StaffRow, TestAnalytics, TestKindName, VersionConfig } from './admin-types';
 
 /** Admin endpoints. The session is the httpOnly `eg_admin` cookie; writes carry the CSRF token the client was given at sign-in. */
@@ -57,7 +57,9 @@ export function createAdminApi(http: Http) {
     exportQuestions: (f: QuestionListFilter = {}, format: 'csv' | 'xlsx' = 'csv') => http.download('/admin/export/questions', { ...f, format, reported: f.reported === undefined ? undefined : String(f.reported), page: undefined, pageSize: undefined }),
     // tests
     adminTests: (f: { page?: number; pageSize?: number; examId?: string; kind?: TestKindName; state?: 'draft' | 'published' | 'archived'; area?: SyllabusArea; q?: string } = {}) => http.get<Page<AdminTestRow>>('/admin/tests', { ...f }),
-    translate: (texts: string[], from: 'en' | 'hi' = 'en', to: 'en' | 'hi' = 'hi') => http.post<{ texts: string[] }>('/admin/translate', { texts, from, to }),
+    supportList: (f: { status?: 'open' | 'in_progress' | 'resolved' | 'active'; page?: number; pageSize?: number } = {}) => http.get<AdminSupportList>('/admin/support', { ...f }),
+    supportCounts: () => http.get<{ unresolved: number; overdue: number }>('/admin/support/counts'),
+    supportReply: (id: string, b: { reply?: string; status?: 'open' | 'in_progress' | 'resolved' }) => http.post<unknown>(`/admin/support/${id}/reply`, b),
     createTest: (b: CreateTestInput) => http.post<{ test: { id: string }; version: { id: string } }>('/admin/tests', b),
     adminTest: (id: string) => http.get<AdminTestDetail>(`/admin/tests/${id}`),
     patchTest: (id: string, b: Partial<{ titleEn: string; titleHi: string; access: 'free' | 'paid'; priceRupees: number | null; area: SyllabusArea | null; sort: number }>) => http.patch<unknown>(`/admin/tests/${id}`, b),

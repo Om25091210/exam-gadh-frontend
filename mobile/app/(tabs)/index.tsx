@@ -1,7 +1,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router, useFocusEffect } from 'expo-router';
-import { Bell, Crown, PlayCircle, Radio, Zap } from 'lucide-react-native';
+import { Bell, Crown, ListChecks, Newspaper, NotebookPen, PlayCircle, Radio, ScrollText, Zap } from 'lucide-react-native';
 import { useCallback, useState } from 'react';
 import { Pressable, Text, View, useWindowDimensions } from 'react-native';
 import { Reveal } from '@/anim';
@@ -124,6 +124,17 @@ export default function HomeTab() {
               </Card>
             </Section>
           ) : null}
+
+          <Section title={t('home.quick')}>
+            <View style={{ flexDirection: 'row', gap: 10 }}>
+              {([['/exam-info', 'app.learn.syllabus', ListChecks, 'mint'], ['/pyq', 'app.learn.pyq', ScrollText, 'lilac'], ['/notes', 'app.learn.notes', NotebookPen, 'peach'], ['/ca', 'app.learn.ca', Newspaper, 'sky']] as const).map(([href, label, Icon, tone]) => (
+                <Pressable key={href} onPress={() => router.push(href)} accessibilityRole="button" accessibilityLabel={t(label)} style={({ pressed }) => ({ flex: 1, alignItems: 'center', gap: 6, backgroundColor: C.white, borderRadius: 20, paddingVertical: 12, paddingHorizontal: 4, transform: [{ scale: pressed ? 0.96 : 1 }], ...shadow.card })}>
+                  <Sticker icon={Icon} tone={tone} size={44} />
+                  <T v="small" center numberOfLines={2} style={{ fontWeight: '800', color: C.ink }}>{t(label)}</T>
+                </Pressable>
+              ))}
+            </View>
+          </Section>
 
           <Section title={t('home.journey')}>
             <T v="muted" style={{ marginTop: -6, marginBottom: 12 }}>{t('journey.sub')}</T>

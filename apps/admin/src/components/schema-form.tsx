@@ -2,7 +2,7 @@
 /* eslint-disable @next/next/no-img-element -- a local blob preview of the file just chosen; next/image cannot optimise it */
 import { ApiError } from '@eg/api';
 import { Alert, Button, Checkbox, Field, Input, Modal, Select, Textarea, cn } from '@eg/ui';
-import { CloudUpload, FileText, ImageIcon, Languages, Loader2, Trash2 } from 'lucide-react';
+import { CloudUpload, FileText, ImageIcon, Loader2, Trash2 } from 'lucide-react';
 import { useRef, useState, type ReactNode } from 'react';
 import { useAdmin } from '@/lib/auth';
 import { adminErrorText, fieldProblems } from '@/lib/errors';
@@ -106,59 +106,15 @@ function UploadField({ spec, value, onChange }: { spec: FieldSpec; value: string
   );
 }
 
-/** `titleHi` pairs with `titleEn`: the English text is what gets translated. */
-const enKey = (hiKey: string) => (hiKey.endsWith('Hi') ? `${hiKey.slice(0, -2)}En` : null);
-
 /** Renders a form from field specs: one place for every simple create/edit screen. */
 export function SchemaForm({ fields, value, onChange, editing, errors }: { fields: FieldSpec[]; value: Values; onChange: (v: Values) => void; editing: boolean; errors?: Record<string, string> }) {
-  const { api } = useAdmin();
   const set = (k: string, v: unknown) => onChange({ ...value, [k]: v });
-  const [tBusy, setTBusy] = useState<string | null>(null);
-  const [tErr, setTErr] = useState<string | null>(null);
-  const pairs = fields.filter((f) => f.lang === 'hi' && (f.type === 'text' || f.type === 'textarea' || f.type === 'rich') && enKey(f.key) && fields.some((x) => x.key === enKey(f.key)));
-  /** Translates the English texts of the given Hindi fields; the person reads and corrects the result before saving. */
-  const translate = async (targets: FieldSpec[]) => {
-    const todo = targets.filter((f) => String(value[enKey(f.key)!] ?? '').trim());
-    if (!todo.length) return;
-    setTBusy(todo.length === 1 ? todo[0].key : '*');
-    setTErr(null);
-    try {
-      const r = await api.translate(todo.map((f) => String(value[enKey(f.key)!])));
-      const next = { ...value };
-      todo.forEach((f, i) => { next[f.key] = r.texts[i] ?? ''; });
-      onChange(next);
-    } catch (e) {
-      setTErr(adminErrorText(e));
-    } finally {
-      setTBusy(null);
-    }
-  };
-  const emptyHi = pairs.filter((f) => !String(value[f.key] ?? '').trim() && String(value[enKey(f.key)!] ?? '').trim());
   return (
     <div className="grid gap-4 sm:grid-cols-2">
-      {pairs.length ? (
-        <div className="flex flex-wrap items-center gap-2 rounded-xl bg-primary-50 px-3 py-2 sm:col-span-2">
-          <Languages className="size-4 text-primary-700" aria-hidden />
-          <span className="text-sm text-ink-700">Write in English, then translate to Hindi. Always read the Hindi before saving.</span>
-          <Button type="button" size="sm" variant="secondary" className="ml-auto" disabled={!emptyHi.length} loading={tBusy === '*'} onClick={() => void translate(emptyHi)}>Translate empty Hindi fields{emptyHi.length ? ` (${emptyHi.length})` : ''}</Button>
-          {tErr ? <span role="alert" className="w-full text-sm text-danger-700">{tErr}</span> : null}
-        </div>
-      ) : null}
       {fields.filter((f) => (!f.createOnly || !editing) && (!f.when || f.when(value))).map((f) => {
         const err = errors?.[f.key] ?? null;
         const label = f.required ? `${f.label} *` : f.label;
-        const hasEn = pairs.includes(f);
-        const cell = (node: ReactNode) => (
-          <div key={f.key} className={f.span === 2 || f.type === 'textarea' || f.type === 'rich' || f.type === 'upload' ? 'sm:col-span-2' : undefined}>
-            {node}
-            {hasEn ? (
-              <button type="button" disabled={!!tBusy || !String(value[enKey(f.key)!] ?? '').trim()} onClick={() => void translate([f])} className="mt-1 inline-flex items-center gap-1 text-xs font-semibold text-primary-700 hover:underline disabled:opacity-40">
-                {tBusy === f.key ? <Loader2 className="size-3 animate-spin" aria-hidden /> : <Languages className="size-3" aria-hidden />}
-                Translate from English
-              </button>
-            ) : null}
-          </div>
-        );
+        const cell = (node: ReactNode) => <div key={f.key} className={f.span === 2 || f.type === 'textarea' || f.type === 'rich' || f.type === 'upload' ? 'sm:col-span-2' : undefined}>{node}</div>;
         const v = value[f.key];
         switch (f.type) {
           case 'checkbox':

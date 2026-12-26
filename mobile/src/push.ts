@@ -25,6 +25,7 @@ function load(): Notifications | null {
 /** Where a notification's `screen` value lands. Unknown values open the inbox. */
 const SCREENS: Record<string, string> = {
   battle: '/battle',
+  help: '/help',
   planner: '/(tabs)/planner',
   tests: '/(tabs)/tests',
   'daily-quiz': '/(tabs)/index',
@@ -41,8 +42,10 @@ const SCREENS: Record<string, string> = {
 function open(data: Record<string, unknown> | null | undefined) {
   const screen = typeof data?.screen === 'string' ? data.screen : '';
   const attemptId = typeof data?.attemptId === 'string' ? data.attemptId : '';
+  const testId = typeof data?.testId === 'string' ? data.testId : '';
   try {
     if (attemptId && data?.kind === 'result_ready') router.push(`/result/${attemptId}`);
+    else if (screen === 'test' && testId) router.push(`/test/${testId}`);
     else router.push((SCREENS[screen] ?? '/notifications') as never);
   } catch {
     /* the app is not ready to navigate yet */

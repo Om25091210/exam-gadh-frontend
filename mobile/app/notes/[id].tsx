@@ -11,6 +11,7 @@ import { useAuth } from '@/lib/auth';
 import { useI18n } from '@/lib/i18n';
 import { RichText, stripMarks } from '@/rich';
 import { ZoomableImage } from '@/zoom-image';
+import { SearchField } from '@/search-field';
 import { C, shadow } from '@/theme';
 import { ErrorBox, Row, Skeleton, T } from '@/ui';
 
@@ -195,10 +196,11 @@ export default function NoteReader() {
             </Reveal>
 
             <View onLayout={(e) => { indexBottom.current = e.nativeEvent.layout.y + e.nativeEvent.layout.height; }} style={{ backgroundColor: C.white, borderRadius: 22, padding: 16, marginTop: 14, ...shadow.card }}>
-              <Text style={{ fontSize: 17, fontWeight: '800', color: C.ink }}>{searching && query.trim().length >= 2 ? t('app.notes.matches', { n: num(found.length) }) : t('app.notes.index')}</Text>
+              <Text style={{ fontSize: 17, fontWeight: '800', color: C.ink }}>{query.trim().length >= 2 ? t('app.notes.matches', { n: num(found.length) }) : t('app.notes.index')}</Text>
               <Text style={{ color: C.muted, fontSize: 12.5, marginBottom: 8 }}>{t('app.notes.indexSub')}</Text>
-              {searching && query.trim().length >= 2 && found.length === 0 ? <T v="muted">{t('app.notes.noMatch')}</T> : null}
-              {(searching && query.trim().length >= 2 ? found.map((f) => ({ s: f.s, extra: f.c })) : sections.map((s) => ({ s, extra: 0 }))).map(({ s, extra }, i) => (
+              <SearchField value={query} onChange={setQuery} placeholder={t('app.notes.search')} />
+              {query.trim().length >= 2 && found.length === 0 ? <T v="muted">{t('app.notes.noMatch')}</T> : null}
+              {(query.trim().length >= 2 ? found.map((f) => ({ s: f.s, extra: f.c })) : sections.map((s) => ({ s, extra: 0 }))).map(({ s, extra }, i) => (
                 <Pressable key={s.anchor} onPress={() => (s.locked ? scroller.current?.scrollToEnd({ animated: true }) : jump(s.anchor))} accessibilityRole="button" style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 9, borderTopWidth: i ? 1 : 0, borderColor: C.line, opacity: pressed ? 0.6 : 1 })}>
                   <View style={{ width: 26, height: 26, borderRadius: 13, backgroundColor: s.locked ? C.goldSoft : C.primarySoft, alignItems: 'center', justifyContent: 'center' }}>
                     {s.locked ? <Lock size={13} color="#8A5A00" /> : <Text style={{ fontSize: 12, fontWeight: '800', color: C.primaryDark }}>{num(i + 1)}</Text>}

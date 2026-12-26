@@ -9,7 +9,7 @@ interface Spec {
   key: string;
   label: string;
   help: string;
-  kind: 'number' | 'boolean' | 'select' | 'hours';
+  kind: 'number' | 'boolean' | 'select' | 'hours' | 'text';
   options?: Array<[string, string]>;
   min?: number;
   max?: number;
@@ -23,6 +23,10 @@ const SPECS: Spec[] = [
   { key: 'doubts.slaHours', label: 'Hours to answer a doubt', help: 'The deadline staff are shown; replying to an answered doubt restarts it.', kind: 'number', min: 1, max: 240 },
   { key: 'notifications.dailyCap', label: 'Reminders a student may get per day', help: 'Answers to their own actions (doubt answered, result ready) are never limited.', kind: 'number', min: 0, max: 20 },
   { key: 'notifications.quietHours', label: 'Quiet hours (hours, India time)', help: 'No push reminders between these hours (push delivery is not set up yet).', kind: 'hours' },
+  { key: 'app.latestVersionCode', label: 'Newest Android build (version code)', help: 'The versionCode of the build currently on Google Play. Phones with a lower number are offered an update.', kind: 'number', min: 1, max: 10000000 },
+  { key: 'app.minVersionCode', label: 'Oldest Android build still allowed', help: 'Phones below this number cannot continue until they update. Keep it at 1 unless a release must be forced.', kind: 'number', min: 1, max: 10000000 },
+  { key: 'app.latestVersionName', label: 'Newest Android build name', help: 'Shown in the update message, for example 1.0.3.', kind: 'text' },
+  { key: 'app.storeUrl', label: 'Play Store link', help: 'Where the Update button opens when an in-app update is not available.', kind: 'text' },
 ];
 
 export default function SettingsPage() {
@@ -52,6 +56,7 @@ export default function SettingsPage() {
               <p className="text-sm text-ink-500">{s.help} <span className="whitespace-nowrap">Default: {JSON.stringify(q.data!.defaults[s.key])}</span></p>
               <div className="flex flex-wrap items-end gap-3">
                 {s.kind === 'number' ? <Field label="Value">{(p) => <Input {...p} type="number" min={s.min} max={s.max} className="w-32" value={String(v ?? '')} onChange={(e) => setDraft((d) => ({ ...d, [s.key]: Number(e.target.value) }))} />}</Field> : null}
+                {s.kind === 'text' ? <Field label="Value">{(p) => <Input {...p} className="w-96 max-w-full" value={String(v ?? '')} onChange={(e) => setDraft((d) => ({ ...d, [s.key]: e.target.value }))} />}</Field> : null}
                 {s.kind === 'select' ? <Field label="Value">{(p) => <Select {...p} value={String(v ?? '')} onChange={(e) => setDraft((d) => ({ ...d, [s.key]: e.target.value }))}>{s.options?.map(([o, l]) => <option key={o} value={o}>{l}</option>)}</Select>}</Field> : null}
                 {s.kind === 'boolean' ? <Field label="Value">{(p) => <Select {...p} value={v ? 'yes' : 'no'} onChange={(e) => setDraft((d) => ({ ...d, [s.key]: e.target.value === 'yes' }))}><option value="no">Off</option><option value="yes">On</option></Select>}</Field> : null}
                 {s.kind === 'hours' ? (

@@ -2,7 +2,9 @@ import { useQuery } from '@tanstack/react-query';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router, useLocalSearchParams } from 'expo-router';
 import { ChevronRight, FileText, Layers } from 'lucide-react-native';
+import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
+import { matches, SearchField } from '@/search-field';
 import { Reveal } from '@/anim';
 import { useAuth } from '@/lib/auth';
 import { useI18n } from '@/lib/i18n';
@@ -16,12 +18,14 @@ export default function SubjectScreen() {
   const { api } = useAuth();
   const subjects = useQuery({ queryKey: ['area-subjects', area], queryFn: () => api.areaSubjects(area) });
   const topics = useQuery({ queryKey: ['area-topics', area], queryFn: () => api.areaTopics(area) });
+  const [term, setTerm] = useState('');
   const s = subjects.data?.find((x) => x.code === code);
-  const mine = (topics.data ?? []).filter((x) => x.subjectCode === code);
+  const mine = (topics.data ?? []).filter((x) => x.subjectCode === code && matches(term, x.nameEn, x.nameHi));
   const name = s ? b(s.nameEn, s.nameHi) : mine[0] ? b(mine[0].subjectEn, mine[0].subjectHi) : '';
   const loading = subjects.isLoading || topics.isLoading;
   return (
-    <Screen header={<ScreenHeader title={name || t('th.subject')} subtitle={t('th.subject.sub')} />}>
+    <Screen keyboardShouldPersistTaps="handled" header={<ScreenHeader title={name || t('th.subject')} subtitle={t('th.subject.sub')} />}>
+      <SearchField value={term} onChange={setTerm} placeholder={t('th.search.hint2')} />
       {loading ? <><Skeleton h={110} /><Skeleton /></> : subjects.isError || topics.isError ? <ErrorBox message={t('app.error')} retryLabel={t('app.retry')} onRetry={() => { void subjects.refetch(); void topics.refetch(); }} /> : !s && mine.length === 0 ? <Empty text={t('th.empty')} /> : (
         <Reveal>
           {s && s.papers > 0 ? (

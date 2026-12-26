@@ -5,6 +5,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useState, type ReactNode } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { useAdmin } from '@/lib/auth';
 import { useAdminExam } from '@/lib/exam-context';
 import { isActive, visibleNav } from './nav';
@@ -15,6 +16,8 @@ export function AdminShell({ children }: { children: ReactNode }) {
   const [open, setOpen] = useState(false);
   const groups = visibleNav(can);
   const { examId, exams, setExamId } = useAdminExam();
+  const { api } = useAdmin();
+  const help = useQuery({ queryKey: ['support-counts'], queryFn: () => api.supportCounts(), enabled: can('doubts:read'), refetchInterval: 60_000, staleTime: 30_000 });
 
   const nav = (
     <nav aria-label="Main" className="space-y-5 p-3">
@@ -29,6 +32,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
                   <Link href={i.href} onClick={() => setOpen(false)} aria-current={active ? 'page' : undefined} className={cn('flex min-h-10 items-center gap-3 rounded-lg px-3 text-sm font-medium', active ? 'bg-primary-100 text-primary-800' : 'text-ink-700 hover:bg-black/5')}>
                     <i.icon className="size-4 shrink-0" aria-hidden />
                     {i.label}
+                    {i.href === '/support' && (help.data?.unresolved ?? 0) > 0 ? <span className={cn('ml-auto rounded-full px-2 text-xs font-bold text-white', (help.data?.overdue ?? 0) > 0 ? 'bg-danger-600' : 'bg-warning-700')} aria-label={`${help.data?.unresolved} waiting`}>{help.data?.unresolved}</span> : null}
                   </Link>
                 </li>
               );

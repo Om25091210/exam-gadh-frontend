@@ -18,15 +18,18 @@
       },
       "blockedPermissions": [
         "android.permission.RECORD_AUDIO",
-        "android.permission.SYSTEM_ALERT_WINDOW"
+        "android.permission.SYSTEM_ALERT_WINDOW",
+        "android.permission.SCHEDULE_EXACT_ALARM",
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE"
       ],
       "permissions": [
         "android.permission.POST_NOTIFICATIONS",
-        "android.permission.SCHEDULE_EXACT_ALARM",
         "android.permission.VIBRATE",
         "android.permission.RECEIVE_BOOT_COMPLETED"
       ],
-      "backgroundColor": "#F4F2FF"
+      "backgroundColor": "#F4F2FF",
+      "allowBackup": false
     },
     "web": {
       "bundler": "metro",
@@ -34,6 +37,7 @@
     },
     "plugins": [
       "expo-router",
+      "./plugins/with-window-background",
       [
         "expo-splash-screen",
         {
@@ -57,6 +61,7 @@
     "experiments": {
       "typedRoutes": false
     },
-    "backgroundColor": "#F4F2FF"
+    "backgroundColor": "#F4F2FF",
+    "description": "ExamGadh: CGPSC, CG Vyapam and Chhattisgarh exam preparation. Mock tests, PYQ, syllabus, current affairs, notes, daily quiz and battles in Hindi and English."
   }
 }

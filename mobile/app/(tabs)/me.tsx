@@ -2,7 +2,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router, useFocusEffect } from 'expo-router';
 import { examVisual } from '@/exam-visual';
-import { CalendarCheck, ChevronRight, Eye, LogOut, MessageCircleQuestion, ShieldCheck } from 'lucide-react-native';
+import Constants from 'expo-constants';
+import { CalendarCheck, ChevronRight, Eye, FileText, LifeBuoy, ListChecks, LogOut, MessageCircleQuestion, ScrollText, ShieldCheck, Trash2, Undo2 } from 'lucide-react-native';
 import { useCallback } from 'react';
 import { Alert, Switch, Text, View } from 'react-native';
 import { useAuth } from '@/lib/auth';
@@ -106,6 +107,29 @@ export default function MeTab() {
             <Switch value={user.showOnLeaderboard} onValueChange={(v) => toggle.mutate(v)} trackColor={{ true: C.primary, false: C.line }} />
           </Row>
         </Card>
+      </Section>
+
+      <Section title={t('me.help')}>
+        <View style={{ gap: 10 }}>
+          {([
+            ['/help', 'me.help.center', LifeBuoy],
+            ['/exam-info', 'app.learn.syllabus', ListChecks],
+            ['/legal/privacy', 'legal.privacy', ShieldCheck],
+            ['/legal/terms', 'legal.terms', FileText],
+            ['/legal/refund', 'legal.refund', Undo2],
+            ['/legal/disclaimer', 'legal.disclaimer', ScrollText],
+            ['/account', 'me.account', Trash2],
+          ] as const).map(([href, label, Icon]) => (
+            <Card key={href} onPress={() => router.push(href)}>
+              <Row>
+                <Icon size={22} color={C.primary} />
+                <T v="h3" style={{ flex: 1 }}>{t(label)}</T>
+                <ChevronRight size={20} color={C.faint} />
+              </Row>
+            </Card>
+          ))}
+        </View>
+        <T v="small" center style={{ marginTop: 12 }}>{t('me.version', { v: Constants.expoConfig?.version ?? '' })}</T>
       </Section>
 
       <Card style={{ marginTop: 18 }}>

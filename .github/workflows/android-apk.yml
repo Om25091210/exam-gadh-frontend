@@ -3,7 +3,7 @@ name: android-apk
 # The APK is attached to the run (Artifacts > examgadh-apk). The job summary shows the signing SHA-1:
 # register it once in Google Cloud Console > Credentials > OAuth client ID (Android, package com.examgadh.app)
 # so Google sign-in works. Optional secrets for a fixed key: ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD
-# (alias "examgadh"). Without them a keystore is created once and kept in the Actions cache.
+# (alias "examgadh"). For the Play Store upload the .aab artifact (examgadh-aab) and keep the SAME key for every release (set the secrets). Without them a keystore is created once and kept in the Actions cache.
 on:
   workflow_dispatch:
 
@@ -31,6 +31,8 @@ jobs:
       - name: Typecheck
         run: npx tsc --noEmit -p .
       - name: Generate the Android project
+        env:
+          APP_VERSION_CODE: ${{ github.run_number }}
         run: npx expo prebuild --platform android --no-install
       - name: Restore signing key cache
         id: kscache
@@ -61,7 +63,19 @@ jobs:
             -Pandroid.injected.signing.store.password="$KS_PASS_EFF" \
             -Pandroid.injected.signing.key.alias=examgadh \
             -Pandroid.injected.signing.key.password="$KS_PASS_EFF"
+      - name: Build Play Store bundle (AAB)
+        working-directory: mobile/android
+        run: |
+          ./gradlew bundleRelease --no-daemon \
+            -Pandroid.injected.signing.store.file="$KS" \
+            -Pandroid.injected.signing.store.password="$KS_PASS_EFF" \
+            -Pandroid.injected.signing.key.alias=examgadh \
+            -Pandroid.injected.signing.key.password="$KS_PASS_EFF"
       - uses: actions/upload-artifact@v4
         with:
           name: examgadh-apk
           path: mobile/android/app/build/outputs/apk/release/*.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: examgadh-aab
+          path: mobile/android/app/build/outputs/bundle/release/*.aab

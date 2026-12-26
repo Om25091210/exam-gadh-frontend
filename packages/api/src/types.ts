@@ -1055,3 +1055,29 @@ export interface LiveBoard {
   serverTime: string;
   items: LiveItem[];
 }
+
+// ---------------------------------------------------------------- help center
+export type TicketCategory = 'payment' | 'account' | 'test' | 'content' | 'app' | 'other';
+export interface SupportTicket {
+  id: string;
+  category: TicketCategory;
+  subject: string;
+  message: string;
+  status: 'open' | 'in_progress' | 'resolved';
+  reply: string | null;
+  repliedAt: string | null;
+  createdAt: string;
+}
+export interface AdminSupportTicket extends SupportTicket {
+  user: { id: string; name: string; email: string | null };
+  overdue: boolean;
+  waitingHours: number | null;
+}
+export interface AdminSupportList {
+  page: number;
+  pageSize: number;
+  total: number;
+  unresolved: number;
+  overdue: number;
+  items: AdminSupportTicket[];
+}

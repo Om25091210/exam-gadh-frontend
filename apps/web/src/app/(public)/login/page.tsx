@@ -3,6 +3,7 @@ import { useI18n } from '@eg/i18n';
 import { Alert, HeroIllustration, LanguageToggle, Spinner } from '@eg/ui';
 import { BarChart3, ClipboardCheck, MessageCircleQuestion } from 'lucide-react';
 import Image from 'next/image';
+import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useCallback, useEffect, useState } from 'react';
 import { GOOGLE_CLIENT_ID, GoogleButton } from '@/components/google-button';
@@ -74,6 +75,7 @@ function LoginInner() {
           {!configured ? <Alert tone="warning">{t('auth.notConfigured')}</Alert> : busy ? <Spinner className="justify-center" /> : <GoogleButton onCredential={onCredential} onLoadError={() => setError('auth.failed')} />}
         </div>
         <p className="text-center text-sm text-ink-500">{t('auth.single')}</p>
+        <p className="text-center text-xs text-ink-500">{t('login.agree')}{' '}<Link href="/legal/terms" className="font-semibold text-primary-700 underline">{t('legal.terms')}</Link> · <Link href="/legal/privacy" className="font-semibold text-primary-700 underline">{t('legal.privacy')}</Link> · <Link href="/legal/refund" className="font-semibold text-primary-700 underline">{t('legal.refund')}</Link></p>
       </section>
     </main>
   );

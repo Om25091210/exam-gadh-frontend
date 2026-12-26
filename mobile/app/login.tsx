@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
 import LottieView from 'lottie-react-native';
 import { useState } from 'react';
@@ -134,6 +135,12 @@ export default function LoginScreen() {
             {DEV_LOGIN ? <Button title={t('app.signin.dev')} variant="soft" onPress={() => void go(`dev:mobile1:student@example.com:Test Student`)} /> : null}
           </View>
           <T v="small" center style={{ marginTop: 14 }}>{t('app.signin.secure')}</T>
+          <Text style={{ marginTop: 10, textAlign: 'center', fontSize: 12.5, lineHeight: 19, color: C.muted }}>
+            {t('login.agree')}{' '}
+            <Text onPress={() => router.push('/legal/terms')} accessibilityRole="link" style={{ color: C.primary, fontWeight: '800' }}>{t('legal.terms')}</Text>
+            {' · '}
+            <Text onPress={() => router.push('/legal/privacy')} accessibilityRole="link" style={{ color: C.primary, fontWeight: '800' }}>{t('legal.privacy')}</Text>
+          </Text>
         </Animated.View>
       </SafeAreaView>
     </LinearGradient>
