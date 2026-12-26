@@ -28,7 +28,7 @@
         "android.permission.VIBRATE",
         "android.permission.RECEIVE_BOOT_COMPLETED"
       ],
-      "backgroundColor": "#F4F2FF",
+      "backgroundColor": "#EEF0F8",
       "allowBackup": false
     },
     "web": {
@@ -44,7 +44,7 @@
           "image": "./assets/splash-icon.png",
           "imageWidth": 220,
           "resizeMode": "contain",
-          "backgroundColor": "#F4F2FF"
+          "backgroundColor": "#EEF0F8"
         }
       ],
       "expo-secure-store",
@@ -61,7 +61,7 @@
     "experiments": {
       "typedRoutes": false
     },
-    "backgroundColor": "#F4F2FF",
+    "backgroundColor": "#EEF0F8",
     "description": "ExamGadh: CGPSC, CG Vyapam and Chhattisgarh exam preparation. Mock tests, PYQ, syllabus, current affairs, notes, daily quiz and battles in Hindi and English."
   }
 }

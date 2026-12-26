@@ -2,7 +2,7 @@
 // (right after the splash) is the system default, which shows as a black flash for a moment.
 const { withAndroidColors, withAndroidStyles, AndroidConfig } = require('@expo/config-plugins');
 
-const COLOR = '#F4F2FF';
+const COLOR = '#EEF0F8';
 
 module.exports = function withWindowBackground(config) {
   config = withAndroidColors(config, (c) => {
