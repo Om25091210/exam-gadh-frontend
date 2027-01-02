@@ -39,14 +39,35 @@ const SCREENS: Record<string, string> = {
   live: '/live',
 };
 
+/**
+ * The screen a notification leads to, or null when it has no target (then tapping it only marks it as read).
+ * Works for a push tapped in the tray and for a row in the in-app inbox: same rules for both.
+ */
+export function routeFor(kind: string | undefined, data: Record<string, unknown> | null | undefined): string | null {
+  const str = (k: string) => (typeof data?.[k] === 'string' && data[k] ? (data[k] as string) : '');
+  const screen = str('screen');
+  const attemptId = str('attemptId');
+  const testId = str('testId');
+  const doubtId = str('doubtId');
+  if (kind === 'result_ready' && attemptId) return `/result/${attemptId}`;
+  if (kind === 'doubt_answered') return doubtId ? `/doubts/${doubtId}` : '/doubts';
+  if (kind === 'ticket_reply') return '/help';
+  if (kind === 'plan_expiring') return '/plans';
+  if (kind === 'study_plan_ready' || kind === 'study_time') return '/(tabs)/planner';
+  if (kind === 'daily_quiz') return '/(tabs)/index';
+  if (kind === 'announcement') return '/announcements';
+  if ((kind === 'live_test' || kind === 'test_new') && testId) return `/test/${testId}`;
+  if (kind === 'live_new') return '/live';
+  if (screen === 'test') return testId ? `/test/${testId}` : '/(tabs)/tests';
+  if (screen && SCREENS[screen]) return SCREENS[screen];
+  if (testId) return `/test/${testId}`;
+  return null;
+}
+
 function open(data: Record<string, unknown> | null | undefined) {
-  const screen = typeof data?.screen === 'string' ? data.screen : '';
-  const attemptId = typeof data?.attemptId === 'string' ? data.attemptId : '';
-  const testId = typeof data?.testId === 'string' ? data.testId : '';
   try {
-    if (attemptId && data?.kind === 'result_ready') router.push(`/result/${attemptId}`);
-    else if (screen === 'test' && testId) router.push(`/test/${testId}`);
-    else router.push((SCREENS[screen] ?? '/notifications') as never);
+    // a tapped push always opens something: its own screen, or the inbox when it has none
+    router.push((routeFor(typeof data?.kind === 'string' ? data.kind : undefined, data) ?? '/notifications') as never);
   } catch {
     /* the app is not ready to navigate yet */
   }

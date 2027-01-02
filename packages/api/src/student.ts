@@ -1,5 +1,5 @@
 import type { Http } from './client';
-import type { SupportTicket, TicketCategory, Banner, LiveBoard, NoteSearchItem, OfficialSyllabus, PlannerCalendar, PlannerCreateBody, PlannerOptions, PlannerState, PlannerSubjects, PlannerTask, PlannerUpdateBody, AreaSubject, AreaTopic, CaFacets, TestSearch, CaLibrary, MistakeList, Progress, TestsHub, NoteLibrary, BattleLeaderboard, ChestState, BattleMe, NoteDetail, NoteListItem, Subject, Analytics, BillingPlan, CaItem, CaMonth, CreatedOrder, DoubtCreateBody, DoubtListItem, DoubtQuota, DoubtStatus, DoubtThread, Entitlement, Faq, InterviewQuestion, MaterialDetail, MaterialItem, MentorRequestView, NotificationPage, OrderRow, OverallLeaderboard, PlanToday, PracticeBody, PresignedPost, PyqFrequency, PyqYears, Receipt, Revision, SeriesDetail, SeriesSummary, BookmarkBody, Bookmarks, QuestionNote, ReportReason, AttemptResultView, Home, Updates, AttemptView, Exam, LeaderboardEntry, Me, Page, Review, SaveStateBody, SaveStateResult, TestDetail, TestKind, TestListItem, User } from './types';
+import type { OrderStatusInfo, ReferralMe, SupportTicket, TicketCategory, Banner, LiveBoard, NoteSearchItem, OfficialSyllabus, PlannerCalendar, PlannerCreateBody, PlannerOptions, PlannerState, PlannerSubjects, PlannerTask, PlannerUpdateBody, AreaSubject, AreaTopic, CaFacets, TestSearch, CaLibrary, MistakeList, Progress, TestsHub, NoteLibrary, BattleLeaderboard, ChestState, BattleMe, NoteDetail, NoteListItem, Subject, Analytics, BillingPlan, CaItem, CaMonth, CreatedOrder, DoubtCreateBody, DoubtListItem, DoubtQuota, DoubtStatus, DoubtThread, Entitlement, Faq, InterviewQuestion, MaterialDetail, MaterialItem, MentorRequestView, NotificationPage, OrderRow, OverallLeaderboard, PlanToday, PracticeBody, PresignedPost, PyqFrequency, PyqYears, Receipt, Revision, SeriesDetail, SeriesSummary, BookmarkBody, Bookmarks, QuestionNote, ReportReason, AttemptResultView, Home, Updates, AttemptView, Exam, LeaderboardEntry, Me, Page, Review, SaveStateBody, SaveStateResult, TestDetail, TestKind, TestListItem, User } from './types';
 
 export interface TestFilters {
   examId?: string;
@@ -152,6 +152,10 @@ export function createStudentApi(http: Http) {
     entitlements: () => http.get<Entitlement[]>('/entitlements'),
     createTestOrder: (testId: string) => http.post<CreatedOrder>('/billing/test-orders', { testId }),
     createOrder: (b: { planId: string; months: 3 | 6 | 12 }) => http.post<CreatedOrder>('/billing/orders', b),
+    /** The real state of one order (paid only once our server says so). */
+    referralMe: () => http.get<ReferralMe>('/referrals/me'),
+    redeemReferral: (code: string) => http.post<{ days: number; planId: string }>('/referrals/redeem', { code }),
+    orderStatus: (orderId: string) => http.get<OrderStatusInfo>(`/billing/orders/${orderId}`),
     /** "I paid but see nothing": the server asks Razorpay about this student's recent unpaid orders and credits the paid ones. */
     syncPayments: () => http.post<{ credited: number; entitlements: Entitlement[] }>('/billing/sync'),
     verifyPayment: (b: { razorpay_order_id: string; razorpay_payment_id: string; razorpay_signature: string }) => http.post<Entitlement[]>('/billing/verify', b),

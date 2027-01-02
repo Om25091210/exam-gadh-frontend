@@ -1,7 +1,7 @@
 import type { Http } from './client';
 import type { NoteDocument, AdminLoginResult, AdminMe, ContentStatus, Dashboard, QuestionDetail, QuestionInput, QuestionListFilter, QuestionReportRow, QuestionRow, TaxonomyTree } from './admin-types';
 import type { AdminSupportList, Page, SyllabusArea } from './types';
-import type { AdminCoupon, AdminDoubtRow, AdminDoubtThread, AdminMentorDetail, AdminMentorRow, AdminOrderDetail, AdminOrderRow, AdminPlan, AdminTestDetail, AdminTestRow, AdminUserDetail, AdminUserRow, AuditRow, BuilderVersion, ContentRow, ContentStatusName, CreateTestInput, DoubtStats, ImportCommitResult, ImportJobRow, ImportPreview, PickResult, PickRule, ReconcileReport, SeriesRow, SettingsView, StaffRole, StaffRow, TestAnalytics, TestKindName, VersionConfig } from './admin-types';
+import type { AdminCoupon, AdminDoubtRow, AdminDoubtThread, AdminMentorDetail, AdminMentorRow, AdminOrderDetail, AdminOrderRow, AdminPlan, AdminTestDetail, AdminTestRow, AdminUserDetail, AdminUserRow, AuditRow, BuilderVersion, ContentRow, ContentStatusName, CreateTestInput, DoubtStats, ImportCommitResult, ImportJobRow, ImportPreview, TestWorkbookOptions, TestWorkbookPreview, PickResult, PickRule, ReconcileReport, SeriesRow, SettingsView, StaffRole, StaffRow, TestAnalytics, TestKindName, VersionConfig } from './admin-types';
 
 /** Admin endpoints. The session is the httpOnly `eg_admin` cookie; writes carry the CSRF token the client was given at sign-in. */
 export function createAdminApi(http: Http) {
@@ -52,6 +52,14 @@ export function createAdminApi(http: Http) {
       return http.postForm<ImportPreview>('/admin/import/questions/preview', f, { allowDuplicates: allowDuplicates ? 'true' : undefined });
     },
     importCommit: (jobId: string, skipInvalid: boolean) => http.post<ImportCommitResult>(`/admin/import/jobs/${jobId}/commit`, { skipInvalid }),
+    importTestsPreview: (file: File, o: TestWorkbookOptions) => {
+      const f = new FormData();
+      for (const [k, v] of Object.entries(o)) if (v !== undefined && v !== '') f.append(k, String(v));
+      f.append('file', file);
+      return http.postForm<TestWorkbookPreview>('/admin/import/tests/preview', f);
+    },
+    importTestsCommit: (jobId: string, skipInvalid: boolean) => http.post<{ jobId: string; status: string }>(`/admin/import/jobs/${jobId}/commit`, { skipInvalid }),
+    importJob: (jobId: string) => http.get<ImportJobRow>(`/admin/import/jobs/${jobId}`),
     importJobs: () => http.get<ImportJobRow[]>('/admin/import/jobs'),
     importTemplate: (format: 'csv' | 'xlsx' = 'csv') => http.download('/admin/import/questions/template', { format }),
     exportQuestions: (f: QuestionListFilter = {}, format: 'csv' | 'xlsx' = 'csv') => http.download('/admin/export/questions', { ...f, format, reported: f.reported === undefined ? undefined : String(f.reported), page: undefined, pageSize: undefined }),

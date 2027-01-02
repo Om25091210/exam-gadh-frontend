@@ -1,8 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Bell } from 'lucide-react-native';
+import { router } from 'expo-router';
+import { Bell, ChevronRight } from 'lucide-react-native';
 import { Pressable, View } from 'react-native';
 import { useAuth } from '@/lib/auth';
 import { useI18n } from '@/lib/i18n';
+import { routeFor } from '@/push';
 import { C } from '@/theme';
 import { Button, Card, Empty, ErrorBox, Row, Screen, ScreenHeader, Skeleton, Sticker, T } from '@/ui';
 
@@ -18,8 +20,10 @@ export default function Notifications() {
       {q.isLoading ? <><Skeleton /><Skeleton /></> : q.isError ? <ErrorBox message={t('app.error')} retryLabel={t('app.retry')} onRetry={() => void q.refetch()} /> : q.data!.items.length === 0 ? <Empty text={t('common.none')} /> : (
         <>
           <Button title={t('notifications.markAll')} variant="soft" small onPress={() => all.mutate()} style={{ marginBottom: 12, alignSelf: 'flex-end' }} />
-          {q.data!.items.map((n) => (
-            <Pressable key={n.id} onPress={() => !n.read && read.mutate(n.id)} accessibilityRole="button">
+          {q.data!.items.map((n) => {
+            const to = routeFor(n.kind, n.data);
+            return (
+            <Pressable key={n.id} onPress={() => { if (!n.read) read.mutate(n.id); if (to) router.push(to as never); }} accessibilityRole={to ? 'link' : 'button'}>
               <Card style={{ marginBottom: 10, borderLeftWidth: n.read ? 0 : 4, borderLeftColor: C.primary }}>
                 <Row style={{ alignItems: 'flex-start' }}>
                   <Sticker icon={Bell} tone={n.read ? 'lilac' : 'indigo'} size={44} />
@@ -28,10 +32,12 @@ export default function Notifications() {
                     <T v="body" style={{ fontSize: 14 }}>{b(n.bodyEn, n.bodyHi)}</T>
                     <T v="small">{date(n.createdAt)}</T>
                   </View>
+                  {to ? <ChevronRight size={20} color={C.faint} style={{ alignSelf: 'center' }} /> : null}
                 </Row>
               </Card>
             </Pressable>
-          ))}
+            );
+          })}
         </>
       )}
     </Screen>

@@ -5,6 +5,7 @@ import { Download, Upload } from 'lucide-react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
 import { StatusBadge } from '@/components/status-badge';
+import { TestWorkbookImport } from './test-workbook';
 import { useAdmin } from '@/lib/auth';
 import { saveBlob } from '@/lib/download';
 import { adminErrorText } from '@/lib/errors';
@@ -101,12 +102,14 @@ export default function ImportPage() {
 
       {done ? <Alert tone="success" title="Import finished" className="mb-6">Created {done.created}, updated {done.updated}, skipped {done.skippedRows}. New questions start as drafts.</Alert> : null}
 
+      {can('test:write') ? <TestWorkbookImport /> : null}
+
       <Section title="Recent imports">
         <Table
           caption="Recent imports"
           empty={<p className="text-ink-500">No imports yet.</p>}
           columns={[{ key: 'file', header: 'File' }, { key: 'status', header: 'Status' }, { key: 'rows', header: 'Rows (ok / failed)' }, { key: 'when', header: 'When' }]}
-          rows={(jobs.data ?? []).map((j) => ({ key: j.id, cells: { file: j.fileName, status: <StatusBadge status={j.status === 'dry_run' ? 'draft' : j.status} />, rows: `${j.rowsTotal} (${j.rowsOk} / ${j.rowsFailed})`, when: new Date(j.committedAt ?? j.createdAt).toLocaleString('en-IN') } }))}
+          rows={(jobs.data ?? []).map((j) => ({ key: j.id, cells: { file: j.kind === 'tests' ? `${j.fileName} (tests)` : j.fileName, status: <StatusBadge status={j.status === 'dry_run' || j.status === 'committing' ? 'draft' : j.status} />, rows: `${j.rowsTotal} (${j.rowsOk} / ${j.rowsFailed})`, when: new Date(j.committedAt ?? j.createdAt).toLocaleString('en-IN') } }))}
         />
       </Section>
     </>

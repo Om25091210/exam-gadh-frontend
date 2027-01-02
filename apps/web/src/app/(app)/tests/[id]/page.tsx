@@ -6,7 +6,7 @@ import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { useApi, useAuth } from '@/lib/auth';
-import { openCheckout } from '@/lib/razorpay';
+import { isOrderPaid, openCheckout } from '@/lib/razorpay';
 import { errorKey } from '@/lib/errors';
 
 export default function TestDetailPage() {
@@ -32,10 +32,11 @@ export default function TestDetailPage() {
       setPayMsg(null);
       const order = await api.createTestOrder(id);
       const r = await openCheckout({ keyId: order.keyId, orderId: order.razorpayOrderId, amountPaise: order.amountPaise, currency: order.currency, description: 'ExamGadh test', name: user?.name, email: user?.email });
-      if (r.status === 'dismissed') return 'cancelled' as const;
-      if (r.status === 'failed') return 'failed' as const;
+      if (r.status === 'dismissed') return (await isOrderPaid(api, order.orderId)) ? ('paid' as const) : ('cancelled' as const);
+      if (r.status === 'failed') return (await isOrderPaid(api, order.orderId)) ? ('paid' as const) : ('failed' as const);
       setPayMsg({ tone: 'info', text: t('plans.pay.processing') });
-      try { await api.verifyPayment(r.payment); return 'paid' as const; } catch { return 'unverified' as const; }
+      try { await api.verifyPayment(r.payment); } catch { /* the check below asks Razorpay directly */ }
+      return (await isOrderPaid(api, order.orderId, 5, 3000)) ? ('paid' as const) : ('unverified' as const);
     },
     onSuccess: async (r) => {
       setPayMsg(r === 'paid' ? { tone: 'success', text: t('plans.pay.success') } : r === 'failed' ? { tone: 'danger', text: t('plans.pay.failed') } : r === 'cancelled' ? { tone: 'info', text: t('plans.pay.cancelled') } : { tone: 'warning', text: t('plans.pay.verifyFailed') });

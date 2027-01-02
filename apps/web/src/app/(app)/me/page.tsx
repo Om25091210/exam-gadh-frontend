@@ -1,7 +1,7 @@
 'use client';
 import { useI18n } from '@eg/i18n';
 import { Alert, Button, buttonClasses, Card, Checkbox, Field, Input, Modal, PageHeader, Section, Select, useToast } from '@eg/ui';
-import { BarChart3, CalendarCheck, CreditCard, HelpCircle, LogOut, MessageCircleQuestion, Megaphone, Mic, ReceiptText, Target, type LucideIcon } from 'lucide-react';
+import { BarChart3, CalendarCheck, CreditCard, HelpCircle, LogOut, MessageCircleQuestion, Megaphone, Mic, ReceiptText, Target, type LucideIcon, Gift } from 'lucide-react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useState } from 'react';
@@ -13,6 +13,7 @@ const SHORTCUTS: Array<{ href: string; label: MessageKey; icon: LucideIcon }> = 
   { href: '/practice', label: 'me.practice', icon: Target },
   { href: '/practice/analytics', label: 'me.analytics', icon: BarChart3 },
   { href: '/plans', label: 'nav.plans', icon: CreditCard },
+  { href: '/me/invite', label: 'me.invite', icon: Gift },
   { href: '/me/orders', label: 'me.orders', icon: ReceiptText },
   { href: '/doubts', label: 'nav.doubts', icon: MessageCircleQuestion },
   { href: '/planner', label: 'nav.planner', icon: CalendarCheck },

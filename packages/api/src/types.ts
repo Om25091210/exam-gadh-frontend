@@ -740,9 +740,31 @@ export interface CreatedOrder {
   currency: string;
   keyId: string;
 }
+export interface ReferralMe {
+  enabled: boolean;
+  code: string;
+  rewardDays: number;
+  friends: number;
+  daysEarned: number;
+  alreadyRedeemed: boolean;
+}
+/** The real state of one order (what the payment result page shows). */
+export interface OrderStatusInfo {
+  orderId: string;
+  kind: 'plan' | 'test';
+  status: 'created' | 'paid' | 'failed' | 'refunded';
+  paid: boolean;
+  amountPaise: number;
+  currency: string;
+  planId: string | null;
+  testId: string | null;
+  months: number;
+  invoiceNumber: string | null;
+}
 export interface OrderRow {
   id: string;
-  planId: string;
+  planId: string | null;
+  testId: string | null;
   planNameEn: string;
   planNameHi: string;
   months: number;

@@ -4,6 +4,7 @@ import { CheckCircle2, MinusCircle, XCircle } from 'lucide-react-native';
 import { Text, View } from 'react-native';
 import { useAuth } from '@/lib/auth';
 import { useI18n } from '@/lib/i18n';
+import { RatePrompt } from '@/rate-app';
 import { C } from '@/theme';
 import { Button, Card, ErrorBox, Hero, ProgressBar, Row, Screen, ScreenHeader, Section, Skeleton, T } from '@/ui';
 
@@ -14,6 +15,7 @@ export default function ResultScreen() {
   const q = useQuery({ queryKey: ['result', id], queryFn: () => api.result(id) });
   const r = q.data;
   const close = () => router.replace('/(tabs)/tests');
+  const happy = !!r && r.released && r.maxScore > 0 && r.score / r.maxScore >= 0.6;
   return (
     <Screen header={<ScreenHeader title={t('app.result.title')} back={false} right={<Button title={t('app.close')} variant="soft" small onPress={close} />} />} bottomPad={40}>
       {q.isLoading ? <><Skeleton h={160} /><Skeleton /></> : q.isError || !r ? <ErrorBox message={t('app.error')} retryLabel={t('app.retry')} onRetry={() => void q.refetch()} /> : !r.released ? (
@@ -78,6 +80,7 @@ export default function ResultScreen() {
           </View>
         </>
       )}
+      <RatePrompt good={happy} />
     </Screen>
   );
 }

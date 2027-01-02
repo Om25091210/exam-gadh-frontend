@@ -3,7 +3,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { router, useFocusEffect } from 'expo-router';
 import { examVisual } from '@/exam-visual';
 import Constants from 'expo-constants';
-import { CalendarCheck, ChevronRight, Eye, FileText, LifeBuoy, ListChecks, LogOut, MessageCircleQuestion, ScrollText, ShieldCheck, Trash2, Undo2 } from 'lucide-react-native';
+import { CalendarCheck, ChevronRight, Eye, FileText, Gift, LifeBuoy, ListChecks, LogOut, ReceiptText, MessageCircleQuestion, ScrollText, ShieldCheck, Trash2, Undo2 } from 'lucide-react-native';
 import { useCallback } from 'react';
 import { Alert, Switch, Text, View } from 'react-native';
 import { useAuth } from '@/lib/auth';
@@ -74,6 +74,14 @@ export default function MeTab() {
 
       <ExamCard />
 
+      <Card onPress={() => router.push('/invite')} style={{ marginTop: 14 }}>
+        <Row>
+          <Gift size={24} color={C.pinkDark} />
+          <T v="h3" style={{ flex: 1 }}>{t('me.invite')}</T>
+          <ChevronRight size={20} color={C.faint} />
+        </Row>
+      </Card>
+
       <Section title={t('app.me.plan')}>
         <MembershipCard />
       </Section>
@@ -112,6 +120,7 @@ export default function MeTab() {
       <Section title={t('me.help')}>
         <View style={{ gap: 10 }}>
           {([
+            ['/orders', 'me.payments', ReceiptText],
             ['/help', 'me.help.center', LifeBuoy],
             ['/exam-info', 'app.learn.syllabus', ListChecks],
             ['/legal/privacy', 'legal.privacy', ShieldCheck],

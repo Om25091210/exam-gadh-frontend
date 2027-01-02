@@ -127,10 +127,10 @@ export default function HomeTab() {
 
           <Section title={t('home.quick')}>
             <View style={{ flexDirection: 'row', gap: 10 }}>
-              {([['/exam-info', 'app.learn.syllabus', ListChecks, 'mint'], ['/pyq', 'app.learn.pyq', ScrollText, 'lilac'], ['/notes', 'app.learn.notes', NotebookPen, 'peach'], ['/ca', 'app.learn.ca', Newspaper, 'sky']] as const).map(([href, label, Icon, tone]) => (
+              {([['/exam-info', 'home.q.syllabus', ListChecks, 'mint'], ['/pyq', 'home.q.pyq', ScrollText, 'lilac'], ['/notes', 'home.q.notes', NotebookPen, 'peach'], ['/ca', 'home.q.ca', Newspaper, 'sky']] as const).map(([href, label, Icon, tone]) => (
                 <Pressable key={href} onPress={() => router.push(href)} accessibilityRole="button" accessibilityLabel={t(label)} style={({ pressed }) => ({ flex: 1, alignItems: 'center', gap: 6, backgroundColor: C.white, borderRadius: 20, paddingVertical: 12, paddingHorizontal: 4, transform: [{ scale: pressed ? 0.96 : 1 }], ...shadow.card })}>
                   <Sticker icon={Icon} tone={tone} size={44} />
-                  <T v="small" center numberOfLines={2} style={{ fontWeight: '800', color: C.ink }}>{t(label)}</T>
+                  <T v="small" center numberOfLines={1} style={{ fontWeight: '800', color: C.ink }}>{t(label)}</T>
                 </Pressable>
               ))}
             </View>

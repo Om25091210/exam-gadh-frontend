@@ -69,3 +69,16 @@ export async function openCheckout(o: { keyId: string; orderId: string; amountPa
     rzp.open();
   });
 }
+
+/** Asks our server (which asks Razorpay) whether this order is really paid; retries a few times for a slow bank. */
+export async function isOrderPaid(api: { orderStatus: (id: string) => Promise<{ paid: boolean }> }, orderId: string, tries = 1, gapMs = 2500): Promise<boolean> {
+  for (let i = 0; i < tries; i++) {
+    try {
+      if ((await api.orderStatus(orderId)).paid) return true;
+    } catch {
+      /* try again */
+    }
+    if (i < tries - 1) await new Promise((r) => setTimeout(r, gapMs));
+  }
+  return false;
+}

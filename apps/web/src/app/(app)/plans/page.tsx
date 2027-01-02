@@ -7,7 +7,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useApi, useAuth } from '@/lib/auth';
 import { errorKey } from '@/lib/errors';
-import { openCheckout } from '@/lib/razorpay';
+import { isOrderPaid, openCheckout } from '@/lib/razorpay';
 
 type Months = 3 | 6 | 12;
 
@@ -53,15 +53,15 @@ export default function PlansPage() {
       setMessage(null);
       const order = await api.createOrder({ planId: v.plan.id, months: v.months });
       const r = await openCheckout({ keyId: order.keyId, orderId: order.razorpayOrderId, amountPaise: order.amountPaise, currency: order.currency, description: `${v.plan.nameEn} · ${v.months}`, name: user?.name, email: user?.email });
-      if (r.status === 'dismissed') return { outcome: 'cancelled' as const };
-      if (r.status === 'failed') return { outcome: 'failed' as const };
+      if (r.status === 'dismissed') return { outcome: (await isOrderPaid(api, order.orderId)) ? ('paid' as const) : ('cancelled' as const) };
+      if (r.status === 'failed') return { outcome: (await isOrderPaid(api, order.orderId)) ? ('paid' as const) : ('failed' as const) };
       setMessage({ tone: 'info', text: t('plans.pay.processing') });
       try {
         await api.verifyPayment(r.payment);
-        return { outcome: 'paid' as const };
       } catch {
-        return { outcome: 'unverified' as const };
+        /* the check below asks Razorpay directly */
       }
+      return { outcome: (await isOrderPaid(api, order.orderId, 5, 3000)) ? ('paid' as const) : ('unverified' as const) };
     },
     onSuccess: async (r) => {
       if (r.outcome === 'paid') setMessage({ tone: 'success', text: t('plans.pay.success') });

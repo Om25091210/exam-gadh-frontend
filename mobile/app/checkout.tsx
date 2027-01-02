@@ -1,18 +1,19 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
-import { CheckCircle2, XCircle } from 'lucide-react-native';
+import { Ban, CheckCircle2, Clock, LifeBuoy, ReceiptText, ShieldCheck, XCircle, type LucideIcon } from 'lucide-react-native';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, AppState, Linking, Platform, View } from 'react-native';
+import { ActivityIndicator, AppState, BackHandler, Linking, Platform, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { WebView, type WebViewMessageEvent } from 'react-native-webview';
-import { ApiError, type CreatedOrder } from '@eg/api';
+import { ApiError, type CreatedOrder, type OrderStatusInfo } from '@eg/api';
 import { Confetti, Pop } from '@/anim';
 import { useAuth } from '@/lib/auth';
+import { useQuery } from '@tanstack/react-query';
 import { useI18n } from '@/lib/i18n';
 import { C } from '@/theme';
-import { Button, ScreenHeader, T } from '@/ui';
+import { Button, Card, Row, ScreenHeader, T } from '@/ui';
 
-type Phase = 'creating' | 'paying' | 'confirming' | 'paid' | 'failed' | 'cancelled' | 'unverified' | 'error';
+type Phase = 'creating' | 'paying' | 'confirming' | 'paid' | 'failed' | 'cancelled' | 'pending' | 'error';
 
 /** Razorpay Standard Checkout page. It only reports back what happened; our server decides whether the payment is real. */
 function checkoutHtml(o: CreatedOrder, name: string, email: string, desc: string) {
@@ -28,25 +29,111 @@ window.onload=function(){try{var rz=new Razorpay(o);rz.on('payment.failed',funct
 </script></body></html>`;
 }
 
+const rupees = (paise: number) => `₹${(paise / 100).toLocaleString('en-IN', { maximumFractionDigits: 2 })}`;
+
+const TONE = {
+  ok: { bg: C.successSoft, fg: C.success },
+  warn: { bg: C.goldSoft, fg: C.warn },
+  bad: { bg: C.dangerSoft, fg: C.danger },
+  wait: { bg: C.primarySoft, fg: C.primary },
+} as const;
+
+/** One layout for every ending of a payment, so the student always knows exactly what happened to their money. */
+function ResultPage({ tone, icon: Icon, title, body, facts, note, primary, secondary, help }: {
+  tone: keyof typeof TONE;
+  icon: LucideIcon;
+  title: string;
+  body: string;
+  facts?: Array<[string, string]>;
+  note?: string;
+  primary: { title: string; onPress: () => void };
+  secondary?: { title: string; onPress: () => void };
+  help?: boolean;
+}) {
+  const { t } = useI18n();
+  const c = TONE[tone];
+  return (
+    <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }}>
+      {tone === 'ok' ? <Confetti /> : null}
+      <ScrollView contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', padding: 22, gap: 14 }}>
+        <View style={{ alignItems: 'center', gap: 10 }}>
+          <Pop>
+            <View style={{ width: 116, height: 116, borderRadius: 58, backgroundColor: c.bg, alignItems: 'center', justifyContent: 'center' }}>
+              <View style={{ width: 84, height: 84, borderRadius: 42, backgroundColor: C.white, alignItems: 'center', justifyContent: 'center' }}>
+                <Icon size={52} color={c.fg} strokeWidth={2.2} />
+              </View>
+            </View>
+          </Pop>
+          <T v="h1" center color={c.fg === C.primary ? C.ink : c.fg}>{title}</T>
+          <T v="body" center>{body}</T>
+        </View>
+        {facts && facts.length ? (
+          <Card style={{ gap: 10 }}>
+            {facts.map(([k, v]) => (
+              <Row key={k} style={{ justifyContent: 'space-between' }}>
+                <T v="small">{k}</T>
+                <T v="h3" style={{ fontSize: 15, flexShrink: 1, textAlign: 'right' }}>{v}</T>
+              </Row>
+            ))}
+          </Card>
+        ) : null}
+        {note ? (
+          <View style={{ backgroundColor: c.bg, borderRadius: 16, padding: 12 }}>
+            <T v="small" style={{ color: C.ink2 }}>{note}</T>
+          </View>
+        ) : null}
+        <View style={{ gap: 10, marginTop: 6 }}>
+          <Button title={primary.title} onPress={primary.onPress} />
+          {secondary ? <Button title={secondary.title} variant="soft" onPress={secondary.onPress} /> : null}
+          {help ? <Button title={t('pay.help')} variant="ghost" icon={LifeBuoy} onPress={() => router.push('/help')} /> : null}
+        </View>
+        <Row gap={6} style={{ justifyContent: 'center', marginTop: 4 }}>
+          <ShieldCheck size={14} color={C.muted} />
+          <T v="small">{t('pay.secure')}</T>
+        </Row>
+      </ScrollView>
+    </SafeAreaView>
+  );
+}
+
 export default function Checkout() {
   const { planId, months, testId } = useLocalSearchParams<{ planId?: string; months?: string; testId?: string }>();
-  const { t } = useI18n();
+  const { t, b, lang } = useI18n();
   const { api, user, refreshUser } = useAuth();
   const qc = useQueryClient();
   const [phase, setPhase] = useState<Phase>('creating');
   const [order, setOrder] = useState<CreatedOrder | null>(null);
+  const [info, setInfo] = useState<OrderStatusInfo | null>(null);
+  const [checking, setChecking] = useState(false);
   const started = useRef(false);
   const external = useRef(false); // a UPI app was opened: the checkout page may never report back, so ask the server
   const done = useRef(false);
+  const orderRef = useRef<CreatedOrder | null>(null);
+  const plans = useQuery({ queryKey: ['plans'], queryFn: () => api.plans(), staleTime: 10 * 60_000, enabled: !testId });
+  const test = useQuery({ queryKey: ['test', testId], queryFn: () => api.test(testId!), enabled: !!testId, staleTime: 60_000 });
+
+  // do not let a back press hide the result while the bank is being asked
+  useEffect(() => {
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => phase === 'confirming');
+    return () => sub.remove();
+  }, [phase]);
 
   const begin = async () => {
     setPhase('creating');
+    done.current = false;
+    external.current = false;
     try {
       const o = testId ? await api.createTestOrder(testId) : await api.createOrder({ planId: planId!, months: Number(months) as 3 | 6 | 12 });
+      orderRef.current = o;
       setOrder(o);
       setPhase('paying');
     } catch (e) {
-      setPhase(e instanceof ApiError && e.status >= 500 ? 'error' : 'error');
+      // "you already own it" is not an error: show it as done
+      if (e instanceof ApiError && e.code === 'ALREADY_PURCHASED') {
+        await Promise.all([qc.invalidateQueries(), refreshUser()]);
+        return router.replace(`/test/${testId}`);
+      }
+      setPhase('error');
     }
   };
   useEffect(() => {
@@ -56,30 +143,41 @@ export default function Checkout() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  /** Asks the server whether Razorpay received this payment; true (and shows the success page) when it did. */
-  const settle = async (): Promise<boolean> => {
+  /** Asks OUR server about THIS order (which asks Razorpay). Only a "paid" answer ever shows the success page. */
+  const check = async (): Promise<boolean> => {
+    const o = orderRef.current;
+    if (!o || done.current) return done.current;
     try {
-      const r = await api.syncPayments();
-      // a single test is paid once it opens for this student; a plan once any entitlement is active
-      const ok = testId ? !(await api.test(testId)).locked : r.credited > 0 || r.entitlements.length > 0;
-      if (ok) {
+      const r = await api.orderStatus(o.orderId);
+      if (r.paid) {
         done.current = true;
+        setInfo(r);
         await Promise.all([qc.invalidateQueries(), refreshUser()]);
         setPhase('paid');
         return true;
       }
     } catch {
-      /* try again on the next tick */
+      /* offline or a hiccup: the caller decides what to show */
     }
     return false;
   };
 
-  // coming back from GPay / PhonePe / Paytm: check right away, then keep checking for a minute
+  /** Checks up to `tries` times; when it is still not paid, shows `otherwise`. */
+  const settle = async (otherwise: Phase, tries = 1, gapMs = 2500) => {
+    setPhase('confirming');
+    for (let i = 0; i < tries; i++) {
+      if (await check()) return;
+      if (i < tries - 1) await new Promise((r) => setTimeout(r, gapMs));
+    }
+    if (!done.current) setPhase(otherwise);
+  };
+
+  // coming back from GPay / PhonePe / Paytm: check right away, then keep checking
   useEffect(() => {
     if (phase !== 'paying') return;
-    const check = () => { if (external.current && !done.current) void settle(); };
-    const sub = AppState.addEventListener('change', (st) => { if (st === 'active') check(); });
-    const timer = setInterval(check, 4000);
+    const tick = () => { if (external.current && !done.current) void check(); };
+    const sub = AppState.addEventListener('change', (st) => { if (st === 'active') tick(); });
+    const timer = setInterval(tick, 4000);
     return () => { sub.remove(); clearInterval(timer); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phase]);
@@ -93,52 +191,60 @@ export default function Checkout() {
     } catch {
       return;
     }
-    if (m.type === 'dismiss') {
-      if (!(await settle())) setPhase('cancelled');
-      return;
-    }
-    if (m.type === 'failed') return setPhase('failed');
+    if (done.current) return;
+    if (m.type === 'dismiss') return void (await settle('cancelled'));
+    if (m.type === 'failed') return void (await settle('failed'));
     if (m.type === 'error') return setPhase('error');
     if (m.type === 'success' && m.payload) {
       setPhase('confirming');
       try {
         await api.verifyPayment(m.payload);
-        await Promise.all([qc.invalidateQueries(), refreshUser()]);
-        setPhase('paid');
       } catch {
-        // the confirmation call failed: ask the server to check with Razorpay directly before giving up
-        if (!(await settle())) setPhase('unverified');
+        /* the signature call failed: the checks below ask Razorpay directly */
       }
+      await settle('pending', 6, 3000);
     }
   };
 
-  const result = (icon: 'ok' | 'no', title: string, body: string, retry?: boolean) => (
-    <SafeAreaView style={{ flex: 1, backgroundColor: C.bg, alignItems: 'center', justifyContent: 'center', padding: 24, gap: 12 }}>
-      {icon === 'ok' ? <Confetti /> : null}
-      <Pop>{icon === 'ok' ? <CheckCircle2 size={84} color={C.success} /> : <XCircle size={84} color={C.pink} />}</Pop>
-      <T v="h1" center>{title}</T>
-      <T v="body" center>{body}</T>
-      <View style={{ alignSelf: 'stretch', gap: 10, marginTop: 12 }}>
-        {retry ? <Button title={t('app.retry')} onPress={() => void begin()} /> : null}
-        <Button title={t('app.close')} variant={retry ? 'soft' : 'primary'} onPress={() => (testId ? router.back() : router.replace('/plans'))} />
-      </View>
-    </SafeAreaView>
-  );
+  const planName = plans.data?.find((p) => p.id === planId);
+  const what = testId ? (test.data ? b(test.data.titleEn, test.data.titleHi) : '') : planName ? `${b(planName.nameEn, planName.nameHi)} · ${t('plans.months', { n: Number(months) })}` : '';
+  const amount = info?.amountPaise ?? order?.amountPaise;
+  const leave = () => (testId ? router.back() : router.replace('/plans'));
+  const retry = { title: t('pay.try'), onPress: () => void begin() };
+  const close = { title: testId ? t('pay.back.test') : t('pay.back.plans'), onPress: leave };
 
-  if (Platform.OS === 'web') return result('no', t('plans.title'), 'Payments open only inside the phone app.');
-  if (phase === 'paid') return result('ok', t('plans.pay.success'), '');
-  if (phase === 'failed') return result('no', t('plans.pay.failed'), '', true);
-  if (phase === 'cancelled') return result('no', t('plans.pay.cancelled'), '', true);
-  if (phase === 'unverified') return result('no', t('plans.pay.verifyFailed'), '');
-  if (phase === 'error') return result('no', t('plans.pay.notConfigured'), t('app.error'), true);
+  if (Platform.OS === 'web') return <ResultPage tone="warn" icon={Ban} title={t('plans.title')} body={t('pay.appOnly')} primary={close} />;
+  if (phase === 'paid') {
+    const facts: Array<[string, string]> = [];
+    if (what) facts.push([testId ? t('pay.f.test') : t('pay.f.plan'), what]);
+    if (amount) facts.push([t('pay.f.amount'), rupees(amount)]);
+    if (info?.invoiceNumber) facts.push([t('pay.f.invoice'), info.invoiceNumber]);
+    return (
+      <ResultPage tone="ok" icon={CheckCircle2} title={t('pay.ok.title')} body={testId ? t('pay.ok.test') : t('pay.ok.plan')} facts={facts} note={t('pay.ok.note')}
+        primary={testId ? { title: t('pay.ok.openTest'), onPress: () => router.replace(`/test/${testId}`) } : { title: t('pay.ok.start'), onPress: () => router.replace('/(tabs)') }}
+        secondary={{ title: t('pay.ok.orders'), onPress: () => router.replace('/orders') }} />
+    );
+  }
+  if (phase === 'cancelled') return <ResultPage tone="warn" icon={Ban} title={t('pay.cancel.title')} body={t('pay.cancel.body')} facts={amount ? [[t('pay.f.amount'), rupees(amount)], [t('pay.f.status'), t('pay.f.notCharged')]] : undefined} primary={retry} secondary={close} />;
+  if (phase === 'failed') return <ResultPage tone="bad" icon={XCircle} title={t('pay.failed.title')} body={t('pay.failed.body')} note={t('pay.failed.note')} primary={retry} secondary={close} help />;
+  if (phase === 'pending') {
+    return (
+      <ResultPage tone="wait" icon={Clock} title={t('pay.pending.title')} body={t('pay.pending.body')} note={t('pay.pending.note')}
+        primary={{ title: checking ? t('pay.confirming') : t('pay.pending.check'), onPress: () => { if (checking) return; setChecking(true); void check().then((ok) => { setChecking(false); if (!ok) setPhase('pending'); }); } }}
+        secondary={{ title: t('pay.ok.orders'), onPress: () => router.replace('/orders') }} help />
+    );
+  }
+  if (phase === 'error') return <ResultPage tone="bad" icon={XCircle} title={t('pay.error.title')} body={t('pay.error.body')} primary={retry} secondary={close} help />;
   if (phase === 'creating' || phase === 'confirming' || !order) {
     return (
-      <SafeAreaView style={{ flex: 1, backgroundColor: C.bg, alignItems: 'center', justifyContent: 'center', gap: 14 }}>
+      <SafeAreaView style={{ flex: 1, backgroundColor: C.bg, alignItems: 'center', justifyContent: 'center', gap: 12, padding: 24 }}>
         <ActivityIndicator size="large" color={C.primary} />
-        <T v="h3">{phase === 'confirming' ? t('plans.pay.processing') : t('app.loading')}</T>
+        <T v="h3" center>{phase === 'confirming' ? t('pay.confirming') : t('pay.creating')}</T>
+        {phase === 'confirming' ? <T v="small" center>{t('pay.confirming.sub')}</T> : null}
       </SafeAreaView>
     );
   }
+  void lang;
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }}>
       <ScreenHeader title={t('plans.title')} />

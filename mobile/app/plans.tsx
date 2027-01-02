@@ -7,7 +7,8 @@ import { Alert, Pressable, Text, TextInput, View } from 'react-native';
 import { ApiError, type BillingPlan } from '@eg/api';
 import { Reveal } from '@/anim';
 import { useAuth } from '@/lib/auth';
-import { useI18n } from '@/lib/i18n';
+import { en } from '@eg/i18n';
+import { useI18n, type MessageKey } from '@/lib/i18n';
 import { C, R, shadow } from '@/theme';
 import { Badge, Button, Card, Chip, Empty, ErrorBox, Row, Screen, ScreenHeader, Section, Skeleton, T } from '@/ui';
 
@@ -100,7 +101,10 @@ export default function Plans() {
       Alert.alert(t('plans.coupon.ok'));
       await Promise.all([qc.invalidateQueries(), refreshUser()]);
     },
-    onError: (e) => Alert.alert(e instanceof ApiError ? e.message : t('app.error')),
+    onError: (e) => {
+      const key = e instanceof ApiError ? (`error.${e.code}` as MessageKey) : null;
+      Alert.alert(key && key in en ? t(key) : t('app.error'));
+    },
   });
   const active = ents.data?.[0]; // newest end date first
   const daysLeft = active ? Math.max(0, Math.ceil((new Date(active.endsAt).getTime() - Date.now()) / 86_400_000)) : 0;

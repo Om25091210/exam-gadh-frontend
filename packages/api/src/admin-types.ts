@@ -180,10 +180,36 @@ export interface ImportCommitResult {
   updated: number;
   skippedRows: number;
 }
+export interface TestWorkbookOptions {
+  examId: string;
+  kind: 'sectional' | 'pyq' | 'diagnostic' | 'mock' | 'csat' | 'subject';
+  access: 'free' | 'paid';
+  priceRupees?: number;
+  startsAt?: string;
+  endsAt?: string;
+  titlePrefix?: string;
+}
+export interface TestWorkbookPreview {
+  jobId: string;
+  status: string;
+  titlePrefix: string;
+  sheets: number;
+  testsToCreate: number;
+  testsAlreadyThere: number;
+  sheetsWithErrors: number;
+  questions: number;
+  window: { startsAt: string; endsAt: string };
+  topics: { matched: number; created: number; createdNames: string[]; subtopicsCreated: number };
+  errors: Array<{ row: number; field?: string; message: string }>;
+  errorsTruncated: boolean;
+  sample: Array<{ titleEn: string; titleHi: string; questions: number }>;
+}
 export interface ImportJobRow {
   id: string;
+  kind?: string;
+  progress?: { done: number; total: number; created: number; skipped: number } | null;
   fileName: string;
-  status: 'dry_run' | 'committed' | 'failed';
+  status: 'dry_run' | 'committing' | 'committed' | 'failed';
   rowsTotal: number;
   rowsOk: number;
   rowsFailed: number;
